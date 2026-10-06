@@ -1,0 +1,11 @@
+Employee_ID,Name,Department,Salary,Hire_Date,Performance_Score,Remote
+1001,Jordan Lee,Sales,55000,2024-05-10,88,Yes
+1002,Taylor Morgan,IT,72000,2023-08-14,94,No
+1003,Casey Brown,Accounting,61000,2022-11-03,91,No
+1004,Alex Garcia,Sales,58000,2025-01-20,84,Yes
+1005,Morgan Davis,IT,76000,2021-06-07,97,Yes
+1006,Jamie Wilson,Marketing,63000,2024-02-12,89,No
+1007,Riley Thomas,Marketing,60000,2023-04-18,86,Yes
+1008,Cameron Clark,Accounting,67000,2022-09-26,93,No
+1009,Avery Martinez,Sales,59000,2024-07-01,87,Yes
+1010,Quinn Anderson,IT,81000,2020-03-16,98,No
