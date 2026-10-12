@@ -5,10 +5,10 @@ def help_button(title, instructions):
     st.markdown(
         """
         <style>
-        /* Move the Streamlit element containing the popover
-           to the top-right corner */
+        /* Position the help button in the top-right of the page.
+           It will scroll out of view with the page. */
         div[data-testid="stPopover"] {
-            position: fixed !important;
+            position: absolute !important;
             top: 75px !important;
             right: 35px !important;
             left: auto !important;

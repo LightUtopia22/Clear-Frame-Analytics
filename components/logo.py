@@ -15,13 +15,29 @@ def show_logo():
 
     st.markdown(
         f"""
-        <a href="/" target="_self">
-            <img
-                src="data:image/png;base64,{encoded_logo}"
-                width="150"
-                alt="Clear Frame Analytics Home"
-            >
-        </a>
+        <style>
+            .cfa-logo {{
+                position: absolute;
+                top: -50px;
+                left: -50px;
+                z-index: 9999;
+            }}
+
+            .cfa-logo img {{
+                width: 165px;
+                height: auto;
+                display: block;
+            }}
+        </style>
+
+        <div class="cfa-logo">
+            <a href="/" target="_self">
+                <img
+                    src="data:image/png;base64,{encoded_logo}"
+                    alt="Clear Frame Analytics Home"
+                >
+            </a>
+        </div>
         """,
         unsafe_allow_html=True
     )

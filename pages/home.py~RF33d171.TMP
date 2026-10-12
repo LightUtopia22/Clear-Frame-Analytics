@@ -1,0 +1,123 @@
+import streamlit as st
+import pandas as pd
+
+from components.help_button import help_button
+from components.logo import show_logo
+
+
+def show_home_page():
+
+    show_logo()
+
+    help_button(
+        "Home Page Help",
+        """
+        Upload a CSV or Excel dataset to begin.
+        """
+    )
+
+    # Home page styling
+    st.markdown(
+        """
+        <style>
+
+        /* Move main content toward center of screen */
+        .block-container {
+            padding-top: 30vh;
+        }
+
+        /* Upload Your Dataset title */
+        .upload-title {
+            text-align: center;
+            font-size: 35px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        /* Center the entire uploader */
+        [data-testid="stFileUploader"] {
+            width: 300px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* Remove the gray upload area */
+        [data-testid="stFileUploaderDropzone"] {
+            background-color: transparent;
+            border: none;
+            padding: 0;
+            min-height: 100px;
+            position: relative;
+        }
+
+        /* Center the Upload button */
+        [data-testid="stFileUploaderDropzone"] button {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+
+            font-size: 20px;
+            padding: 10px 28px;
+            min-height: 52px;
+        }
+
+        /* Put file size/type information underneath button */
+        [data-testid="stFileUploaderDropzoneInstructions"] {
+            position: absolute;
+            top: 62px;
+            left: 50%;
+            transform: translateX(-50%);
+
+            width: 300px;
+            text-align: center;
+            margin: 0;
+        }
+
+        </style>
+        """,
+        unsafe_allow_html=True
+    )
+
+    # Upload title
+    st.markdown(
+        '<div class="upload-title">Upload Your Dataset</div>',
+        unsafe_allow_html=True
+    )
+
+    # File uploader
+    uploaded_file = st.file_uploader(
+        "Upload your dataset",
+        type=["csv", "xlsx"],
+        accept_multiple_files=False,
+        label_visibility="collapsed"
+    )
+
+    # Only appears after a dataset has been uploaded
+    if uploaded_file is not None:
+
+        try:
+
+            if uploaded_file.name.lower().endswith(".csv"):
+                df = pd.read_csv(uploaded_file)
+
+            elif uploaded_file.name.lower().endswith(".xlsx"):
+                df = pd.read_excel(uploaded_file)
+
+            else:
+                st.error("Unsupported file type.")
+                return
+
+            st.success(f"Uploaded: {uploaded_file.name}")
+
+            st.subheader("Dataset Preview")
+
+            # Full dataset — no row restriction
+            st.dataframe(
+                df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+        except Exception as error:
+            st.error(f"Unable to read the uploaded dataset: {error}")
