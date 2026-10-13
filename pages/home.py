@@ -1,8 +1,11 @@
 import streamlit as st
-import pandas as pd
 
 from components.help_button import help_button
 from components.logo import show_logo
+from components.file_processing import (
+    process_uploaded_file,
+    FileProcessingError
+)
 
 
 def show_home_page():
@@ -16,17 +19,22 @@ def show_home_page():
         """
     )
 
-    # Home page styling
+    # =========================================================
+    # CSS
+    # =========================================================
+
     st.markdown(
         """
         <style>
 
-        /* Upload section */
+        /* --------------------------------------------------- */
+        /* Upload section                                     */
+        /* --------------------------------------------------- */
+
         .upload-section {
             padding-top: 220px;
         }
 
-        /* Upload Your Dataset title */
         .upload-title {
             text-align: center;
             font-size: 40px;
@@ -34,14 +42,12 @@ def show_home_page():
             margin-bottom: 12px;
         }
 
-        /* Center the file uploader */
         [data-testid="stFileUploader"] {
             width: 300px;
             margin-left: auto;
             margin-right: auto;
         }
 
-        /* Remove gray uploader background and border */
         [data-testid="stFileUploaderDropzone"] {
             background-color: transparent;
             border: none;
@@ -50,7 +56,6 @@ def show_home_page():
             position: relative;
         }
 
-        /* Center the Upload button */
         [data-testid="stFileUploaderDropzone"] button {
             position: absolute;
             top: 0;
@@ -62,11 +67,11 @@ def show_home_page():
             min-height: 52px;
         }
 
-        /* Center file size/type information below button */
         [data-testid="stFileUploaderDropzoneInstructions"] {
             position: absolute;
             top: 62px;
             left: 0;
+
             width: 100%;
 
             text-align: center;
@@ -84,123 +89,233 @@ def show_home_page():
             text-align: center;
         }
 
-        /* Current uploaded file display */
-        .current-file {
+
+        /* --------------------------------------------------- */
+        /* Hide uploader after a file has been selected       */
+        /* --------------------------------------------------- */
+
+        .st-key-uploader_hidden {
+            display: none !important;
+        }
+
+
+        /* --------------------------------------------------- */
+        /* Selected/current file row                          */
+        /* --------------------------------------------------- */
+
+        .st-key-file_display {
+            width: 350px;
+
+            margin-left: auto;
+            margin-right: auto;
+
+            margin-top: 5px;
+            margin-bottom: 5px;
+        }
+
+        .file-information {
             display: flex;
             align-items: center;
-            justify-content: center;
+
             gap: 10px;
 
-            padding: 8px 10px;
+            min-height: 46px;
         }
 
-        /* Current file icon */
-        .current-file-icon {
-            font-size: 26px;
+        .file-icon {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            width: 36px;
+            height: 36px;
+
+            flex-shrink: 0;
+
+            background-color: #292B36;
+            color: white;
+
+            border-radius: 6px;
+
+            font-size: 20px;
         }
 
-        /* Current file name */
-        .current-file-name {
+        .file-text {
+            min-width: 0;
+        }
+
+        .file-name {
+            max-width: 220px;
+
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+
             font-size: 14px;
             font-weight: 500;
         }
 
-        /* Current dataset text */
-        .current-file-status {
-            font-size: 12px;
+        .file-status {
+            margin-top: 2px;
+
             color: #777777;
+
+            font-size: 12px;
         }
 
-        /* Center current dataset row */
-        .st-key-current_dataset_row {
-            width: 350px;
-            margin-left: auto;
-            margin-right: auto;
-        }
 
-        /* Style remove/change dataset button */
+        /* --------------------------------------------------- */
+        /* File X button                                      */
+        /* --------------------------------------------------- */
+
+        .st-key-remove_selected_file button,
         .st-key-remove_dataset button {
+
             width: 36px !important;
             min-width: 36px !important;
+
             height: 36px !important;
+            min-height: 36px !important;
 
             padding: 0 !important;
 
-            border-radius: 50% !important;
-
-            font-size: 20px !important;
-            font-weight: 600 !important;
-
-            color: #777777 !important;
             background-color: white !important;
+            color: #777777 !important;
 
             border: 1px solid #D0D0D0 !important;
+            border-radius: 50% !important;
+
+            font-size: 17px !important;
+            font-weight: 500 !important;
 
             box-shadow: none !important;
         }
 
-        /* Remove/change dataset button hover */
-        .st-key-remove_dataset button:hover {
-            color: #0099E6 !important;
-            border-color: #0099E6 !important;
-            background-color: #F5FBFF !important;
+        .st-key-remove_selected_file button p,
+        .st-key-remove_dataset button p {
+
+            margin: 0 !important;
+            padding: 0 !important;
+
+            color: #777777 !important;
+
+            line-height: 1 !important;
         }
 
-        /* Upload success message container */
-        .st-key-upload_success {
-            width: 300px;
+        .st-key-remove_selected_file button:hover,
+        .st-key-remove_dataset button:hover {
+
+            background-color: #F5FBFF !important;
+
+            border-color: #0099E6 !important;
+
+            color: #0099E6 !important;
+        }
+
+        .st-key-remove_selected_file button:hover p,
+        .st-key-remove_dataset button:hover p {
+
+            color: #0099E6 !important;
+        }
+
+        .st-key-remove_selected_file button:focus,
+        .st-key-remove_selected_file button:active,
+        .st-key-remove_dataset button:focus,
+        .st-key-remove_dataset button:active {
+
+            box-shadow: none !important;
+        }
+
+
+        /* --------------------------------------------------- */
+        /* Invalid-file error                                 */
+        /* --------------------------------------------------- */
+
+        .st-key-file_error {
+
+            width: 350px;
+
             margin-left: auto;
             margin-right: auto;
-            margin-top: 0px;
+
+            margin-top: 4px;
+            margin-bottom: 20px;
+        }
+
+        .st-key-file_error [data-testid="stAlert"] {
+            padding: 10px 12px;
+        }
+
+        .st-key-file_error [data-testid="stAlert"] p {
+            font-size: 14px;
+        }
+
+
+        /* --------------------------------------------------- */
+        /* Upload success message                             */
+        /* --------------------------------------------------- */
+
+        .st-key-upload_success {
+
+            width: 300px;
+
+            margin-left: auto;
+            margin-right: auto;
+
+            margin-top: 5px;
             margin-bottom: 60px;
         }
 
-        /* Make upload success box smaller */
         .st-key-upload_success [data-testid="stAlert"] {
             padding: 8px 12px;
         }
 
-        /* Make upload success text smaller */
         .st-key-upload_success [data-testid="stAlert"] p {
             font-size: 14px;
         }
 
-        /* Style To Analysis button */
+
+        /* --------------------------------------------------- */
+        /* To Analysis button                                 */
+        /* --------------------------------------------------- */
+
         .st-key-to_analysis button {
+
             width: 130px !important;
             min-width: 130px !important;
+
+            padding: 8px 14px !important;
 
             background-color: #0099E6 !important;
             color: white !important;
 
-            font-size: 16px !important;
-            font-weight: 600 !important;
-
-            padding: 8px 14px !important;
-
             border: 2px solid #0099E6 !important;
             border-radius: 8px !important;
+
+            font-size: 16px !important;
+            font-weight: 600 !important;
 
             box-shadow: none !important;
         }
 
-        /* Keep To Analysis text white */
         .st-key-to_analysis button p {
             color: white !important;
             font-weight: 600 !important;
         }
 
-        /* To Analysis button hover */
         .st-key-to_analysis button:hover {
+
             background-color: #0088CC !important;
             border-color: #0088CC !important;
+
             color: white !important;
         }
 
-        /* Remove focus/click effects */
         .st-key-to_analysis button:focus,
         .st-key-to_analysis button:active {
+
             color: white !important;
+
             box-shadow: none !important;
         }
 
@@ -209,103 +324,278 @@ def show_home_page():
         unsafe_allow_html=True
     )
 
-    # Space before upload section
+
+    # =========================================================
+    # TOP SPACING
+    # =========================================================
+
     st.markdown(
         '<div class="upload-section"></div>',
         unsafe_allow_html=True
     )
 
-    # Upload section title
+
+    # =========================================================
+    # TITLE
+    # =========================================================
+
     st.markdown(
         '<div class="upload-title">Upload Your Dataset</div>',
         unsafe_allow_html=True
     )
 
-    # Check if a dataset has already been uploaded
+
+    # =========================================================
+    # CHECK FOR CURRENT DATASET
+    # =========================================================
+
     dataset_exists = "dataset" in st.session_state
 
-    # ---------------------------------------------------------
-    # NO DATASET UPLOADED YET
-    # ---------------------------------------------------------
+
+    # =========================================================
+    # NO VALID DATASET
+    # =========================================================
+
     if not dataset_exists:
 
-        uploaded_file = st.file_uploader(
-            "Upload your dataset",
-            type=["csv", "xlsx"],
-            accept_multiple_files=False,
-            label_visibility="collapsed",
-            key="initial_dataset_uploader"
-        )
+        # -----------------------------------------------------
+        # Normal uploader
+        # -----------------------------------------------------
 
-        # Process uploaded file
-        if uploaded_file is not None:
+        if "selected_file_name" not in st.session_state:
 
-            try:
+            uploaded_file = st.file_uploader(
+                "Upload your dataset",
+                accept_multiple_files=False,
+                label_visibility="collapsed",
+                key="initial_dataset_uploader"
+            )
 
-                # Read CSV
-                if uploaded_file.name.lower().endswith(".csv"):
-                    df = pd.read_csv(uploaded_file)
+            if uploaded_file is not None:
 
-                # Read Excel
-                elif uploaded_file.name.lower().endswith(".xlsx"):
-                    df = pd.read_excel(uploaded_file)
-
-                else:
-                    st.error("Unsupported file type.")
-                    return
-
-                # Store dataset for use on other pages
-                st.session_state["dataset"] = df
-
-                # Store dataset name
-                st.session_state["dataset_name"] = uploaded_file.name
-
-                # Reset previous analysis
-                st.session_state["analysis_complete"] = False
-
-                # Refresh page so uploader disappears
-                st.rerun()
-
-            except Exception as error:
-                st.error(
-                    f"Unable to read the uploaded dataset: {error}"
+                # Save basic file information before processing
+                st.session_state["selected_file_name"] = (
+                    uploaded_file.name
                 )
-                return
 
-    # ---------------------------------------------------------
-    # DATASET ALREADY UPLOADED
-    # ---------------------------------------------------------
+                st.session_state["selected_file_size"] = (
+                    uploaded_file.size
+                )
+
+                try:
+
+                    # Process file
+                    df = process_uploaded_file(uploaded_file)
+
+                    # Save valid dataset
+                    st.session_state["dataset"] = df
+
+                    st.session_state["dataset_name"] = (
+                        uploaded_file.name
+                    )
+
+                    # Remove invalid-file state
+                    st.session_state.pop(
+                        "file_error",
+                        None
+                    )
+
+                    # Reset analysis
+                    st.session_state["analysis_complete"] = False
+
+                    st.rerun()
+
+                except FileProcessingError as error:
+
+                    # Make sure invalid file is not stored
+                    st.session_state.pop(
+                        "dataset",
+                        None
+                    )
+
+                    st.session_state.pop(
+                        "dataset_name",
+                        None
+                    )
+
+                    # Save error
+                    st.session_state["file_error"] = str(error)
+
+                    # Reset analysis
+                    st.session_state["analysis_complete"] = False
+
+                    st.rerun()
+
+
+        # -----------------------------------------------------
+        # Invalid file has been selected
+        # -----------------------------------------------------
+
+        else:
+
+            file_name = st.session_state["selected_file_name"]
+
+            file_size = st.session_state.get(
+                "selected_file_size",
+                0
+            )
+
+            # Convert bytes to KB
+            file_size_kb = file_size / 1024
+
+            with st.container(key="file_display"):
+
+                file_column, remove_column = st.columns(
+                    [6, 1],
+                    vertical_alignment="center"
+                )
+
+                # File information
+                with file_column:
+
+                    st.markdown(
+                        f"""
+                        <div class="file-information">
+
+                            <div class="file-icon">
+                                &#9638;
+                            </div>
+
+                            <div class="file-text">
+
+                                <div class="file-name">
+                                    {file_name}
+                                </div>
+
+                                <div class="file-status">
+                                    {file_size_kb:.1f} KB
+                                </div>
+
+                            </div>
+
+                        </div>
+                        """,
+                        unsafe_allow_html=True
+                    )
+
+                # Remove invalid file
+                with remove_column:
+
+                    if st.button(
+                        "×",
+                        key="remove_selected_file",
+                        help="Remove file"
+                    ):
+
+                        # Clear selected-file information
+                        st.session_state.pop(
+                            "selected_file_name",
+                            None
+                        )
+
+                        st.session_state.pop(
+                            "selected_file_size",
+                            None
+                        )
+
+                        # Clear error
+                        st.session_state.pop(
+                            "file_error",
+                            None
+                        )
+
+                        # Clear uploader
+                        st.session_state.pop(
+                            "initial_dataset_uploader",
+                            None
+                        )
+
+                        st.rerun()
+
+
+            # -------------------------------------------------
+            # Error directly under file row
+            # -------------------------------------------------
+
+            if "file_error" in st.session_state:
+
+                with st.container(key="file_error"):
+
+                    st.error(
+                        st.session_state["file_error"]
+                    )
+
+
+    # =========================================================
+    # VALID DATASET
+    # =========================================================
+
     if "dataset" in st.session_state:
 
-        # Get stored dataset
         df = st.session_state["dataset"]
 
-        # Get stored dataset name
         dataset_name = st.session_state.get(
             "dataset_name",
             "Dataset"
         )
 
+        # Remove temporary selected-file state
+        st.session_state.pop(
+            "selected_file_name",
+            None
+        )
+
+        st.session_state.pop(
+            "selected_file_size",
+            None
+        )
+
+        st.session_state.pop(
+            "file_error",
+            None
+        )
+
+
+        # -----------------------------------------------------
         # Current dataset row
-        with st.container(key="current_dataset_row"):
+        # -----------------------------------------------------
 
-            file_column, remove_column = st.columns([6, 1])
+        with st.container(key="file_display"):
 
-            # Show current dataset
+            file_column, remove_column = st.columns(
+                [6, 1],
+                vertical_alignment="center"
+            )
+
+            # File information
             with file_column:
 
                 st.markdown(
-                    f'<div class="current-file">'
-                    f'<div class="current-file-icon">&#9638;</div>'
-                    f'<div>'
-                    f'<div class="current-file-name">{dataset_name}</div>'
-                    f'<div class="current-file-status">Current dataset</div>'
-                    f'</div>'
-                    f'</div>',
+                    f"""
+                    <div class="file-information">
+
+                        <div class="file-icon">
+                            &#9638;
+                        </div>
+
+                        <div class="file-text">
+
+                            <div class="file-name">
+                                {dataset_name}
+                            </div>
+
+                            <div class="file-status">
+                                Current dataset
+                            </div>
+
+                        </div>
+
+                    </div>
+                    """,
                     unsafe_allow_html=True
                 )
 
-            # Remove current dataset
+            # Remove/change dataset
             with remove_column:
 
                 if st.button(
@@ -314,33 +604,50 @@ def show_home_page():
                     help="Upload a different dataset"
                 ):
 
-                    # Remove stored dataset
-                    del st.session_state["dataset"]
+                    # Remove dataset
+                    st.session_state.pop(
+                        "dataset",
+                        None
+                    )
 
-                    # Remove stored dataset name
-                    if "dataset_name" in st.session_state:
-                        del st.session_state["dataset_name"]
+                    # Remove dataset name
+                    st.session_state.pop(
+                        "dataset_name",
+                        None
+                    )
 
-                    # Remove previous analysis state
-                    if "analysis_complete" in st.session_state:
-                        del st.session_state["analysis_complete"]
+                    # Remove analysis state
+                    st.session_state.pop(
+                        "analysis_complete",
+                        None
+                    )
 
-                    # Clear old uploader state
-                    if "initial_dataset_uploader" in st.session_state:
-                        del st.session_state["initial_dataset_uploader"]
+                    # Clear uploader
+                    st.session_state.pop(
+                        "initial_dataset_uploader",
+                        None
+                    )
 
-                    # Refresh Home page
                     st.rerun()
 
-        # Upload confirmation
-        with st.container(key="upload_success"):
-            st.success(f"Uploaded: {dataset_name}")
 
+        # -----------------------------------------------------
+        # Upload success
+        # -----------------------------------------------------
+
+        with st.container(key="upload_success"):
+
+            st.success(
+                f"Uploaded: {dataset_name}"
+            )
+
+
+        # -----------------------------------------------------
         # Dataset preview
+        # -----------------------------------------------------
+
         st.subheader("Dataset Preview")
 
-        # Display entire dataset in a fixed-height,
-        # scrollable preview
         st.dataframe(
             df,
             use_container_width=True,
@@ -348,13 +655,22 @@ def show_home_page():
             height=385
         )
 
-        # Create empty space on the left and
-        # a button column on the right
-        empty_column, button_column = st.columns([8, 1])
 
-        # Place To Analysis button in the right column
+        # -----------------------------------------------------
+        # To Analysis
+        # -----------------------------------------------------
+
+        empty_column, button_column = st.columns(
+            [8, 1]
+        )
+
         with button_column:
 
-            if st.button("To Analysis >", key="to_analysis"):
+            if st.button(
+                "To Analysis >",
+                key="to_analysis"
+            ):
+
                 st.session_state.page = "analysis"
+
                 st.rerun()
