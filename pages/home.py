@@ -4,6 +4,10 @@ import pandas as pd
 from components.help_button import help_button
 from components.logo import show_logo
 
+from components.file_processing import (
+    process_uploaded_file,
+    FileProcessingError
+)
 
 def show_home_page():
 
@@ -127,17 +131,8 @@ def show_home_page():
 
         try:
 
-            # Read CSV
-            if uploaded_file.name.lower().endswith(".csv"):
-                df = pd.read_csv(uploaded_file)
-
-            # Read Excel
-            elif uploaded_file.name.lower().endswith(".xlsx"):
-                df = pd.read_excel(uploaded_file)
-
-            else:
-                st.error("Unsupported file type.")
-                return
+            # Validate and process CSV or Excel File
+            df = process_uploaded_file(uploaded_file)
 
             # Store dataset for use on other pages
             st.session_state["dataset"] = df
@@ -162,5 +157,15 @@ def show_home_page():
                 st.session_state.page = "analysis"
                 st.rerun()
 
-        except Exception as error:
-            st.error(f"Unable to read the uploaded dataset: {error}")
+        except FileProcessingError as error:
+
+            # Remove any previously stored dataset
+            st.session_state.pop("dataset", None)
+
+            # Display file processing error
+            st.error(str(error))
+
+    else:
+
+        # Clear dataset when no file is selected
+        st.session_state.pop("dataset", None)
