@@ -25,11 +25,12 @@ def show_analysis_page():
         """
         <style>
 
-        /* Analysis Results title */
+        /* Analysis title */
         .analysis-title {
-            font-size: 40px;
+            font-size: 60px;
             font-weight: 600;
-            margin-bottom: 12px;
+            margin-bottom: 25px;
+            text-align: center;
         }
 
         /* Make Analysis Request label larger */
@@ -38,11 +39,7 @@ def show_analysis_page():
             font-weight: 600;
         }
 
-
-        /* =================================================== */
-        /* BACK TO HOME BUTTON                                 */
-        /* =================================================== */
-
+        /* Back to Home button */
         .st-key-to_home button {
             width: 100px !important;
             min-width: 100px !important;
@@ -78,14 +75,7 @@ def show_analysis_page():
             box-shadow: none !important;
         }
 
-
-        /* =================================================== */
-        /* TO VISUALIZATION BUTTON                             */
-        /* =================================================== */
-
-        /*
-        Push the button to the far right of its column.
-        */
+        /* To Visualization button */
         .st-key-to_visualization {
             display: flex;
             justify-content: flex-end;
@@ -138,9 +128,9 @@ def show_analysis_page():
         unsafe_allow_html=True
     )
 
-    # Analysis Results title
+    # Analysis title
     st.markdown(
-        '<div class="analysis-title">Analysis Results</div>',
+        '<div class="analysis-title">Analysis</div>',
         unsafe_allow_html=True
     )
 
@@ -148,7 +138,6 @@ def show_analysis_page():
     if "dataset" not in st.session_state:
         st.warning("Please upload a dataset on the Home Page")
 
-        # Back to Home button
         if st.button("< Home", key="to_home"):
             st.session_state.page = "home"
             st.rerun()
@@ -166,10 +155,14 @@ def show_analysis_page():
     )
 
     # Analyze Button
-    col1, col2 = st.columns([8, 1])
+    analyze_space, analyze_column = st.columns(
+        [20, 1]
+    )
 
-    with col2:
-        analyze_button = st.button("Analyze")
+    with analyze_column:
+        analyze_button = st.button(
+            "Analyze"
+        )
 
     # Initial analysis state
     if "analysis_complete" not in st.session_state:
@@ -181,16 +174,12 @@ def show_analysis_page():
         if analysis_request.strip():
 
             # Analysis processing will be added here later
-
             st.session_state["analysis_complete"] = True
 
         else:
             st.warning("Please enter an analysis request.")
 
-    # =========================================================
-    # ANALYSIS RESULTS
-    # =========================================================
-
+    # Analysis results
     if st.session_state["analysis_complete"]:
 
         # Analyzed dataset preview
@@ -216,13 +205,9 @@ def show_analysis_page():
             height=385
         )
 
-    # =========================================================
-    # BOTTOM NAVIGATION
-    # =========================================================
-
-    # Use three columns across the full width of the page.
+    # Bottom navigation
     home_column, middle_space, visualization_column = st.columns(
-        [1, 7, 0.9]
+        [1, 7, 0.79]
     )
 
     # Back to Home button

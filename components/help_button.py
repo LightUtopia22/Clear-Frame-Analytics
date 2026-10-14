@@ -30,6 +30,7 @@ def help_button(title, instructions):
             height: 50px !important;
             min-width: 50px !important;
             min-height: 50px !important;
+            max-width: 140px !important;
 
             padding: 0 !important;
             margin: 0 !important;

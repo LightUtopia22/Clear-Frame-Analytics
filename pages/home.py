@@ -31,7 +31,7 @@ def show_home_page():
         /* Upload title */
         .upload-title {
             text-align: center;
-            font-size: 40px;
+            font-size: 60px;
             font-weight: 600;
             margin-bottom: 12px;
         }

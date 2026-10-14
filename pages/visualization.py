@@ -1,15 +1,21 @@
-'''
+"""
 Visualization Page UI
-'''
-'''
-Visualization Page UI
-'''
-
+"""
 import streamlit as st
 import matplotlib.pyplot as plt
 
 from components.help_button import help_button
 from components.logo import show_logo
+
+from components.visualization import (
+    CHART_COLORS,
+    get_chart_types,
+    get_color_names,
+    get_chart_elements,
+    create_default_color_map,
+    update_element_color,
+    generate_chart
+)
 
 
 def show_visualization_page():
@@ -19,53 +25,29 @@ def show_visualization_page():
     help_button(
         "Visualization Help",
         """
-        Review and customize the visualization generated from your analysis.
+        Review and customize the visualization 
+        generated from your analysis. Then export
+        your visualization when ready.
         """
     )
 
-    # =========================================================
-    # VISUALIZATION PAGE STYLING
-    # =========================================================
-
+    # Visualization page styling
     st.markdown(
         """
         <style>
 
         /* Visualization title */
         .visualization-title {
-            font-size: 40px;
+            font-size: 60px;
             font-weight: 600;
-            margin-bottom: 12px;
+            margin-bottom: 20px;
+            text-align: center;
         }
 
-
-        /* =================================================== */
-        /* VISUALIZATION AREA                                  */
-        /* =================================================== */
-
-        .visualization-space {
-            height: 20px;
-        }
-
-
-        /* =================================================== */
-        /* CONTROL LABELS                                      */
-        /* =================================================== */
-
-        .control-label {
-            font-size: 16px;
-            font-weight: 600;
-            margin-bottom: 6px;
-        }
-
-
-        /* =================================================== */
-        /* BACK TO ANALYSIS BUTTON                             */
-        /* =================================================== */
-
+        /* Back to Analysis button */
         .st-key-to_analysis button {
-            width: 120px !important;
-            min-width: 120px !important;
+            width: 100px !important;
+            min-width: 100px !important;
 
             background-color: #0099E6 !important;
             color: white !important;
@@ -98,27 +80,14 @@ def show_visualization_page():
             box-shadow: none !important;
         }
 
-
-        /* =================================================== */
-        /* EXPORT BUTTON                                       */
-        /* =================================================== */
-
-        .st-key-export_button {
-            display: flex;
-            justify-content: center;
-            width: 100%;
-        }
-
+        /* Export button */
         .st-key-export_button button {
-            width: 180px !important;
-            min-width: 180px !important;
-
-            height: 52px !important;
+            height: 45px !important;
 
             background-color: #D9D9D9 !important;
             color: #333333 !important;
 
-            font-size: 18px !important;
+            font-size: 22px !important;
             font-weight: 600 !important;
 
             border: 2px solid #C5C5C5 !important;
@@ -148,214 +117,375 @@ def show_visualization_page():
         unsafe_allow_html=True
     )
 
-
-    # =========================================================
-    # SPACING BELOW LOGO
-    # =========================================================
-
+    # Space below logo
     st.markdown(
         "<div style='height: 100px;'></div>",
         unsafe_allow_html=True
     )
 
-
-    # =========================================================
-    # PAGE TITLE
-    # =========================================================
-
+    # Visualization title
     st.markdown(
         '<div class="visualization-title">Visualization</div>',
         unsafe_allow_html=True
     )
 
-
-    # =========================================================
-    # VERIFY ANALYSIS EXISTS
-    # =========================================================
-
+    # Make sure a dataset exists
     if "dataset" not in st.session_state:
 
         st.warning(
-            "Please upload and analyze a dataset before "
-            "viewing the Visualization Page."
+            "Please upload and analyze a dataset first."
         )
 
-        if st.button("< Analysis", key="to_analysis"):
+        if st.button(
+            "< Analysis",
+            key="to_analysis"
+        ):
             st.session_state.page = "analysis"
             st.rerun()
 
         st.stop()
 
-
     # Get dataset
     df = st.session_state["dataset"]
 
+    # Get available options
+    chart_types = get_chart_types()
+    color_names = get_color_names()
 
-    # =========================================================
-    # VISUALIZATION
-    # =========================================================
+    # Store selected chart type
+    if "visualization_chart_type" not in st.session_state:
+        st.session_state["visualization_chart_type"] = (
+            chart_types[0]
+        )
 
-    st.markdown(
-        '<div class="visualization-space"></div>',
-        unsafe_allow_html=True
+    current_chart_type = (
+        st.session_state["visualization_chart_type"]
     )
 
-    # ---------------------------------------------------------
-    # Temporary visualization
-    # This will later be replaced by the actual visualization
-    # generated from the user's analysis.
-    # ---------------------------------------------------------
+    # Get chart elements
+    chart_elements = get_chart_elements(
+        df,
+        current_chart_type
+    )
 
-    numeric_columns = df.select_dtypes(
-        include="number"
-    ).columns.tolist()
+    # Create initial chart colors
+    if "visualization_color_map" not in st.session_state:
 
-    if numeric_columns:
-
-        figure, axis = plt.subplots(
-            figsize=(10, 4.5)
+        st.session_state["visualization_color_map"] = (
+            create_default_color_map(
+                chart_elements,
+                current_chart_type
+            )
         )
 
-        # Temporary chart using first numeric column
-        df[numeric_columns[0]].plot(
-            kind="line",
-            ax=axis
-        )
+    # Add colors for any new chart elements
+    for element in chart_elements:
 
-        axis.set_title(
-            f"{numeric_columns[0]} Visualization"
-        )
+        element_name = str(element)
 
-        axis.set_xlabel("X-Axis")
-        axis.set_ylabel(numeric_columns[0])
+        if (
+            element_name
+            not in st.session_state["visualization_color_map"]
+        ):
 
-        figure.tight_layout()
+            if current_chart_type in [
+                "Pie Chart",
+                "Line Chart"
+            ]:
 
-        st.pyplot(
-            figure,
-            use_container_width=True
-        )
+                element_index = chart_elements.index(
+                    element
+                )
 
-        plt.close(figure)
+                temporary_map = (
+                    create_default_color_map(
+                        chart_elements,
+                        current_chart_type
+                    )
+                )
 
-    else:
+                st.session_state[
+                    "visualization_color_map"
+                ][element_name] = temporary_map[
+                    element_name
+                ]
 
-        st.info(
-            "The generated visualization will appear here."
-        )
+            else:
 
+                st.session_state[
+                    "visualization_color_map"
+                ][element_name] = CHART_COLORS[
+                    "Blue"
+                ]
 
-    # =========================================================
-    # VISUALIZATION OPTIONS
-    # =========================================================
+    # Store axis titles
+    if "visualization_x_title" not in st.session_state:
+        st.session_state["visualization_x_title"] = ""
 
+    if "visualization_y_title" not in st.session_state:
+        st.session_state["visualization_y_title"] = ""
+
+    # Store previous chart element
+    if "previous_chart_element" not in st.session_state:
+        st.session_state["previous_chart_element"] = None
+
+    # Generate chart
+    figure = generate_chart(
+        df,
+        current_chart_type,
+        st.session_state["visualization_color_map"],
+        st.session_state["visualization_x_title"],
+        st.session_state["visualization_y_title"]
+    )
+
+    # Display smaller centered chart
+    chart_left, chart_center, chart_right = st.columns(
+        [1, 5, 1.4]
+    )
+
+    with chart_center:
+
+        if figure is not None:
+
+            st.pyplot(
+                figure,
+                use_container_width=True
+            )
+
+            plt.close(figure)
+
+        else:
+
+            st.info(
+                "A visualization could not be generated "
+                "from the current dataset."
+            )
+
+    # Space before customization controls
     st.markdown(
         "<div style='height: 20px;'></div>",
         unsafe_allow_html=True
     )
 
-    # One row containing all customization controls
-    chart_column, color_column, x_column, y_column = st.columns(
-        [1.2, 1.2, 1.5, 1.5]
+    # Customization controls
+    chart_column, element_column, color_column, x_column, y_column = (
+        st.columns(
+            [1.2, 1.2, 1.1, 1.4, 1.4]
+        )
     )
 
-
-    # ---------------------------------------------------------
-    # CHART TYPE
-    # ---------------------------------------------------------
-
+    # Chart type
     with chart_column:
 
-        chart_type = st.selectbox(
+        selected_chart_type = st.selectbox(
             "Chart / Graph",
-            [
-                "Bar Chart",
-                "Line Chart",
-                "Scatter Plot",
-                "Histogram",
-                "Pie Chart",
-                "Box Plot"
-            ],
-            key="chart_type"
+            chart_types,
+            index=chart_types.index(
+                current_chart_type
+            ),
+            key="chart_type_selector"
         )
 
+    # Change chart type
+    if selected_chart_type != current_chart_type:
 
-    # ---------------------------------------------------------
-    # COLOR PALETTE
-    # ---------------------------------------------------------
+        st.session_state[
+            "visualization_chart_type"
+        ] = selected_chart_type
 
+        new_elements = get_chart_elements(
+            df,
+            selected_chart_type
+        )
+
+        st.session_state[
+            "visualization_color_map"
+        ] = create_default_color_map(
+            new_elements,
+            selected_chart_type
+        )
+
+        st.session_state[
+            "previous_chart_element"
+        ] = None
+
+        if "chart_element_selector" in st.session_state:
+            del st.session_state[
+                "chart_element_selector"
+            ]
+
+        if "chart_color_selector" in st.session_state:
+            del st.session_state[
+                "chart_color_selector"
+            ]
+
+        st.rerun()
+
+    # Refresh chart elements
+    chart_elements = get_chart_elements(
+        df,
+        selected_chart_type
+    )
+
+    # Chart element options
+    element_options = [
+        "Select an element"
+    ] + [
+        str(element)
+        for element in chart_elements
+    ]
+
+    # Chart element
+    with element_column:
+
+        selected_element = st.selectbox(
+            "Chart Element",
+            element_options,
+            key="chart_element_selector"
+        )
+
+    # Reset color selection when element changes
+    if (
+        selected_element
+        != st.session_state["previous_chart_element"]
+    ):
+
+        st.session_state[
+            "previous_chart_element"
+        ] = selected_element
+
+        if "chart_color_selector" in st.session_state:
+            st.session_state[
+                "chart_color_selector"
+            ] = "Select a color"
+
+    # Color options
+    color_options = [
+        "Select a color"
+    ] + color_names
+
+    # Color
     with color_column:
 
-        color_palette = st.selectbox(
-            "Color Palette",
-            [
-                "Blue",
-                "Green",
-                "Warm",
-                "Purple"
-            ],
-            key="color_palette"
+        selected_color = st.selectbox(
+            "Color",
+            color_options,
+            key="chart_color_selector"
         )
 
-
-    # ---------------------------------------------------------
-    # X-AXIS TITLE
-    # ---------------------------------------------------------
-
+    # X-axis title
     with x_column:
 
         x_axis_title = st.text_input(
             "X-Axis Title:",
-            key="x_axis_title"
+            value=st.session_state[
+                "visualization_x_title"
+            ],
+            key="x_axis_title_input"
         )
 
-
-    # ---------------------------------------------------------
-    # Y-AXIS TITLE
-    # ---------------------------------------------------------
-
+    # Y-axis title
     with y_column:
 
         y_axis_title = st.text_input(
             "Y-Axis Title:",
-            key="y_axis_title"
+            value=st.session_state[
+                "visualization_y_title"
+            ],
+            key="y_axis_title_input"
         )
 
+    # Apply color after element and color are selected
+    if (
+        selected_element != "Select an element"
+        and selected_color != "Select a color"
+    ):
 
-    # =========================================================
-    # EXPORT BUTTON
-    # =========================================================
+        current_element_color = (
+            st.session_state[
+                "visualization_color_map"
+            ].get(
+                selected_element
+            )
+        )
 
+        selected_hex = CHART_COLORS[
+            selected_color
+        ]
+
+        if current_element_color != selected_hex:
+
+            st.session_state[
+                "visualization_color_map"
+            ] = update_element_color(
+                st.session_state[
+                    "visualization_color_map"
+                ],
+                selected_element,
+                selected_color
+            )
+
+            st.rerun()
+
+    # Update X-axis title
+    if (
+        x_axis_title
+        != st.session_state["visualization_x_title"]
+    ):
+
+        st.session_state[
+            "visualization_x_title"
+        ] = x_axis_title
+
+        st.rerun()
+
+    # Update Y-axis title
+    if (
+        y_axis_title
+        != st.session_state["visualization_y_title"]
+    ):
+
+        st.session_state[
+            "visualization_y_title"
+        ] = y_axis_title
+
+        st.rerun()
+
+    # Space before Export
     st.markdown(
         "<div style='height: 25px;'></div>",
         unsafe_allow_html=True
     )
 
-    if st.button(
-        "Export",
-        key="export_button"
-    ):
+    # Center Export button
+    export_left, export_center, export_right = st.columns(
+        [4, 1.5, 4]
+    )
 
-        # Export functionality will be implemented later
-        pass
+    with export_center:
 
+        if st.button(
+            "Export",
+            key="export_button",
+            use_container_width=True
+        ):
 
-    # =========================================================
-    # BACK TO ANALYSIS
-    # =========================================================
+            # Export functionality will be added later
+            pass
 
+    # Space before back button
     st.markdown(
         "<div style='height: 20px;'></div>",
         unsafe_allow_html=True
     )
 
+    # Back to Analysis
     if st.button(
         "< Analysis",
         key="to_analysis"
     ):
 
-        # Only change pages.
-        # Do NOT reset analysis_complete.
+        # Keep the existing analysis and previews
         st.session_state.page = "analysis"
 
         st.rerun()
