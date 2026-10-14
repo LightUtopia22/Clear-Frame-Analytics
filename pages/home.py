@@ -1,5 +1,4 @@
 import streamlit as st
-
 from components.help_button import help_button
 from components.logo import show_logo
 from components.file_processing import (
@@ -19,22 +18,17 @@ def show_home_page():
         """
     )
 
-    # =========================================================
-    # CSS
-    # =========================================================
-
+    # Page Styling
     st.markdown(
         """
         <style>
 
-        /* --------------------------------------------------- */
-        /* Upload section                                     */
-        /* --------------------------------------------------- */
-
+        /* Upload section */
         .upload-section {
             padding-top: 220px;
         }
 
+        /* Upload title */
         .upload-title {
             text-align: center;
             font-size: 40px;
@@ -42,12 +36,14 @@ def show_home_page():
             margin-bottom: 12px;
         }
 
+        /* Center uploader */
         [data-testid="stFileUploader"] {
             width: 300px;
             margin-left: auto;
             margin-right: auto;
         }
 
+        /* Remove default gray uploader background */
         [data-testid="stFileUploaderDropzone"] {
             background-color: transparent;
             border: none;
@@ -56,6 +52,7 @@ def show_home_page():
             position: relative;
         }
 
+        /* Upload button */
         [data-testid="stFileUploaderDropzone"] button {
             position: absolute;
             top: 0;
@@ -67,11 +64,11 @@ def show_home_page():
             min-height: 52px;
         }
 
+        /* File size/type details */
         [data-testid="stFileUploaderDropzoneInstructions"] {
             position: absolute;
             top: 62px;
             left: 0;
-
             width: 100%;
 
             text-align: center;
@@ -90,19 +87,7 @@ def show_home_page():
         }
 
 
-        /* --------------------------------------------------- */
-        /* Hide uploader after a file has been selected       */
-        /* --------------------------------------------------- */
-
-        .st-key-uploader_hidden {
-            display: none !important;
-        }
-
-
-        /* --------------------------------------------------- */
-        /* Selected/current file row                          */
-        /* --------------------------------------------------- */
-
+        /* CUSTOM FILE DISPLAY */
         .st-key-file_display {
             width: 350px;
 
@@ -110,22 +95,22 @@ def show_home_page():
             margin-right: auto;
 
             margin-top: 5px;
-            margin-bottom: 5px;
+            margin-bottom: 0px;
         }
 
         .file-information {
             display: flex;
             align-items: center;
-
             gap: 10px;
 
             min-height: 46px;
         }
 
+        /* File icon */
         .file-icon {
             display: flex;
-            justify-content: center;
             align-items: center;
+            justify-content: center;
 
             width: 36px;
             height: 36px;
@@ -140,12 +125,14 @@ def show_home_page():
             font-size: 20px;
         }
 
+        /* File text area */
         .file-text {
             min-width: 0;
         }
 
+        /* File name */
         .file-name {
-            max-width: 220px;
+            max-width: 235px;
 
             overflow: hidden;
             text-overflow: ellipsis;
@@ -155,6 +142,7 @@ def show_home_page():
             font-weight: 500;
         }
 
+        /* File size/current dataset */
         .file-status {
             margin-top: 2px;
 
@@ -164,10 +152,7 @@ def show_home_page():
         }
 
 
-        /* --------------------------------------------------- */
-        /* File X button                                      */
-        /* --------------------------------------------------- */
-
+        /* REMOVE FILE BUTTON */
         .st-key-remove_selected_file button,
         .st-key-remove_dataset button {
 
@@ -193,7 +178,6 @@ def show_home_page():
 
         .st-key-remove_selected_file button p,
         .st-key-remove_dataset button p {
-
             margin: 0 !important;
             padding: 0 !important;
 
@@ -214,7 +198,6 @@ def show_home_page():
 
         .st-key-remove_selected_file button:hover p,
         .st-key-remove_dataset button:hover p {
-
             color: #0099E6 !important;
         }
 
@@ -222,17 +205,12 @@ def show_home_page():
         .st-key-remove_selected_file button:active,
         .st-key-remove_dataset button:focus,
         .st-key-remove_dataset button:active {
-
             box-shadow: none !important;
         }
 
 
-        /* --------------------------------------------------- */
-        /* Invalid-file error                                 */
-        /* --------------------------------------------------- */
-
+        /* INVALID FILE ERROR */
         .st-key-file_error {
-
             width: 350px;
 
             margin-left: auto;
@@ -251,12 +229,8 @@ def show_home_page():
         }
 
 
-        /* --------------------------------------------------- */
-        /* Upload success message                             */
-        /* --------------------------------------------------- */
-
+        /* UPLOAD SUCCESS */
         .st-key-upload_success {
-
             width: 300px;
 
             margin-left: auto;
@@ -275,10 +249,8 @@ def show_home_page():
         }
 
 
-        /* --------------------------------------------------- */
-        /* To Analysis button                                 */
-        /* --------------------------------------------------- */
-
+        
+        /* TO ANALYSIS BUTTON */
         .st-key-to_analysis button {
 
             width: 130px !important;
@@ -304,18 +276,14 @@ def show_home_page():
         }
 
         .st-key-to_analysis button:hover {
-
             background-color: #0088CC !important;
             border-color: #0088CC !important;
-
             color: white !important;
         }
 
         .st-key-to_analysis button:focus,
         .st-key-to_analysis button:active {
-
             color: white !important;
-
             box-shadow: none !important;
         }
 
@@ -325,43 +293,28 @@ def show_home_page():
     )
 
 
-    # =========================================================
-    # TOP SPACING
-    # =========================================================
-
+    # Top Spacing
     st.markdown(
         '<div class="upload-section"></div>',
         unsafe_allow_html=True
     )
 
 
-    # =========================================================
-    # TITLE
-    # =========================================================
-
+    # Title
     st.markdown(
         '<div class="upload-title">Upload Your Dataset</div>',
         unsafe_allow_html=True
     )
 
 
-    # =========================================================
-    # CHECK FOR CURRENT DATASET
-    # =========================================================
-
+    # Check for Current Dataset
     dataset_exists = "dataset" in st.session_state
 
 
-    # =========================================================
-    # NO VALID DATASET
-    # =========================================================
-
+    # No Valid Dataset
     if not dataset_exists:
 
-        # -----------------------------------------------------
-        # Normal uploader
-        # -----------------------------------------------------
-
+        # Show Uploader
         if "selected_file_name" not in st.session_state:
 
             uploaded_file = st.file_uploader(
@@ -373,7 +326,7 @@ def show_home_page():
 
             if uploaded_file is not None:
 
-                # Save basic file information before processing
+                # Store selected file information
                 st.session_state["selected_file_name"] = (
                     uploaded_file.name
                 )
@@ -384,17 +337,18 @@ def show_home_page():
 
                 try:
 
-                    # Process file
+                    # Validate and process file
                     df = process_uploaded_file(uploaded_file)
 
-                    # Save valid dataset
+                    # Store valid dataset
                     st.session_state["dataset"] = df
 
+                    # Store dataset name
                     st.session_state["dataset_name"] = (
                         uploaded_file.name
                     )
 
-                    # Remove invalid-file state
+                    # Clear previous error
                     st.session_state.pop(
                         "file_error",
                         None
@@ -403,11 +357,12 @@ def show_home_page():
                     # Reset analysis
                     st.session_state["analysis_complete"] = False
 
+                    # Refresh
                     st.rerun()
 
                 except FileProcessingError as error:
 
-                    # Make sure invalid file is not stored
+                    # Do not store invalid data
                     st.session_state.pop(
                         "dataset",
                         None
@@ -418,19 +373,17 @@ def show_home_page():
                         None
                     )
 
-                    # Save error
+                    # Store error
                     st.session_state["file_error"] = str(error)
 
                     # Reset analysis
                     st.session_state["analysis_complete"] = False
 
+                    # Refresh
                     st.rerun()
 
 
-        # -----------------------------------------------------
-        # Invalid file has been selected
-        # -----------------------------------------------------
-
+        # Invalid File Display
         else:
 
             file_name = st.session_state["selected_file_name"]
@@ -440,7 +393,6 @@ def show_home_page():
                 0
             )
 
-            # Convert bytes to KB
             file_size_kb = file_size / 1024
 
             with st.container(key="file_display"):
@@ -453,32 +405,22 @@ def show_home_page():
                 # File information
                 with file_column:
 
+                    file_html = (
+                        '<div class="file-information">'
+                        '<div class="file-icon">&#9638;</div>'
+                        '<div class="file-text">'
+                        f'<div class="file-name">{file_name}</div>'
+                        f'<div class="file-status">{file_size_kb:.1f} KB</div>'
+                        '</div>'
+                        '</div>'
+                    )
+
                     st.markdown(
-                        f"""
-                        <div class="file-information">
-
-                            <div class="file-icon">
-                                &#9638;
-                            </div>
-
-                            <div class="file-text">
-
-                                <div class="file-name">
-                                    {file_name}
-                                </div>
-
-                                <div class="file-status">
-                                    {file_size_kb:.1f} KB
-                                </div>
-
-                            </div>
-
-                        </div>
-                        """,
+                        file_html,
                         unsafe_allow_html=True
                     )
 
-                # Remove invalid file
+                # X button
                 with remove_column:
 
                     if st.button(
@@ -487,7 +429,7 @@ def show_home_page():
                         help="Remove file"
                     ):
 
-                        # Clear selected-file information
+                        # Remove selected file information
                         st.session_state.pop(
                             "selected_file_name",
                             None
@@ -498,7 +440,7 @@ def show_home_page():
                             None
                         )
 
-                        # Clear error
+                        # Remove error
                         st.session_state.pop(
                             "file_error",
                             None
@@ -510,13 +452,11 @@ def show_home_page():
                             None
                         )
 
+                        # Refresh
                         st.rerun()
 
 
-            # -------------------------------------------------
-            # Error directly under file row
-            # -------------------------------------------------
-
+            # Error directly below file
             if "file_error" in st.session_state:
 
                 with st.container(key="file_error"):
@@ -526,10 +466,7 @@ def show_home_page():
                     )
 
 
-    # =========================================================
-    # VALID DATASET
-    # =========================================================
-
+    # Valid Dataset
     if "dataset" in st.session_state:
 
         df = st.session_state["dataset"]
@@ -539,7 +476,7 @@ def show_home_page():
             "Dataset"
         )
 
-        # Remove temporary selected-file state
+        # Clear temporary selected-file state
         st.session_state.pop(
             "selected_file_name",
             None
@@ -555,11 +492,7 @@ def show_home_page():
             None
         )
 
-
-        # -----------------------------------------------------
-        # Current dataset row
-        # -----------------------------------------------------
-
+        # Current Dataset Display
         with st.container(key="file_display"):
 
             file_column, remove_column = st.columns(
@@ -567,31 +500,21 @@ def show_home_page():
                 vertical_alignment="center"
             )
 
-            # File information
+            # Current file information
             with file_column:
 
+                file_html = (
+                    '<div class="file-information">'
+                    '<div class="file-icon">&#9638;</div>'
+                    '<div class="file-text">'
+                    f'<div class="file-name">{dataset_name}</div>'
+                    '<div class="file-status">Current dataset</div>'
+                    '</div>'
+                    '</div>'
+                )
+
                 st.markdown(
-                    f"""
-                    <div class="file-information">
-
-                        <div class="file-icon">
-                            &#9638;
-                        </div>
-
-                        <div class="file-text">
-
-                            <div class="file-name">
-                                {dataset_name}
-                            </div>
-
-                            <div class="file-status">
-                                Current dataset
-                            </div>
-
-                        </div>
-
-                    </div>
-                    """,
+                    file_html,
                     unsafe_allow_html=True
                 )
 
@@ -628,13 +551,12 @@ def show_home_page():
                         None
                     )
 
+                    # Refresh
                     st.rerun()
 
 
-        # -----------------------------------------------------
-        # Upload success
-        # -----------------------------------------------------
 
+        # Success Message
         with st.container(key="upload_success"):
 
             st.success(
@@ -642,10 +564,8 @@ def show_home_page():
             )
 
 
-        # -----------------------------------------------------
-        # Dataset preview
-        # -----------------------------------------------------
 
+        # Dataset Preview
         st.subheader("Dataset Preview")
 
         st.dataframe(
@@ -655,13 +575,10 @@ def show_home_page():
             height=385
         )
 
-
-        # -----------------------------------------------------
+        
         # To Analysis
-        # -----------------------------------------------------
-
         empty_column, button_column = st.columns(
-            [8, 1]
+            [8, 0.76]
         )
 
         with button_column:

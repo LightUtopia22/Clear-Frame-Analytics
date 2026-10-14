@@ -2,6 +2,7 @@
 
 from pages.home import show_home_page
 from pages.analysis import show_analysis_page
+from pages.visualization import show_visualization_page
 
 
 st.set_page_config(
@@ -11,29 +12,41 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# Hide Streamlit sidebar/navigation
+
+# Hide Streamlit sidebar
 st.markdown(
     """
     <style>
-        [data-testid="stSidebar"] {
-            display: none;
-        }
 
-        [data-testid="collapsedControl"] {
-            display: none;
-        }
+    [data-testid="stSidebar"] {
+        display: none;
+    }
+
+    [data-testid="collapsedControl"] {
+        display: none;
+    }
+
     </style>
     """,
     unsafe_allow_html=True
 )
 
-# Set Home as the starting page
+
+# Set starting page
 if "page" not in st.session_state:
     st.session_state.page = "home"
 
-# Display the selected page
+
+# Home Page
 if st.session_state.page == "home":
     show_home_page()
 
+
+# Analysis Page
 elif st.session_state.page == "analysis":
     show_analysis_page()
+
+
+# Visualization Page
+elif st.session_state.page == "visualization":
+    show_visualization_page()

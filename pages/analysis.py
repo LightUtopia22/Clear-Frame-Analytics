@@ -25,22 +25,24 @@ def show_analysis_page():
         """
         <style>
 
-        /* Analysis title */
+        /* Analysis Results title */
         .analysis-title {
-            text-align: center;
-            font-size: 55px;
+            font-size: 40px;
             font-weight: 600;
-            margin-bottom: 25px;
-            
+            margin-bottom: 12px;
         }
 
-        /* Analysis Request label */
+        /* Make Analysis Request label larger */
         [data-testid="stTextArea"] label p {
-            font-size: 16px !important;
-            font-weight: 550 !important;
+            font-size: 20px;
+            font-weight: 600;
         }
 
-        /* Style Back to Home button */
+
+        /* =================================================== */
+        /* BACK TO HOME BUTTON                                 */
+        /* =================================================== */
+
         .st-key-to_home button {
             width: 100px !important;
             min-width: 100px !important;
@@ -54,27 +56,73 @@ def show_analysis_page():
             padding: 8px 14px !important;
 
             border: 2px solid #0099E6 !important;
-            border-radius: 5px !important;
+            border-radius: 8px !important;
 
             box-shadow: none !important;
         }
 
-        /* Keep Back to Home text white */
         .st-key-to_home button p {
             color: white !important;
             font-weight: 600 !important;
         }
 
-        /* Back to Home button hover */
         .st-key-to_home button:hover {
             background-color: #0088CC !important;
             border-color: #0088CC !important;
             color: white !important;
         }
 
-        /* Remove focus/click effects */
         .st-key-to_home button:focus,
         .st-key-to_home button:active {
+            color: white !important;
+            box-shadow: none !important;
+        }
+
+
+        /* =================================================== */
+        /* TO VISUALIZATION BUTTON                             */
+        /* =================================================== */
+
+        /*
+        Push the button to the far right of its column.
+        */
+        .st-key-to_visualization {
+            display: flex;
+            justify-content: flex-end;
+            width: 100%;
+        }
+
+        .st-key-to_visualization button {
+            width: 150px !important;
+            min-width: 150px !important;
+
+            background-color: #0099E6 !important;
+            color: white !important;
+
+            font-size: 16px !important;
+            font-weight: 600 !important;
+
+            padding: 8px 14px !important;
+
+            border: 2px solid #0099E6 !important;
+            border-radius: 8px !important;
+
+            box-shadow: none !important;
+        }
+
+        .st-key-to_visualization button p {
+            color: white !important;
+            font-weight: 600 !important;
+        }
+
+        .st-key-to_visualization button:hover {
+            background-color: #0088CC !important;
+            border-color: #0088CC !important;
+            color: white !important;
+        }
+
+        .st-key-to_visualization button:focus,
+        .st-key-to_visualization button:active {
             color: white !important;
             box-shadow: none !important;
         }
@@ -90,15 +138,21 @@ def show_analysis_page():
         unsafe_allow_html=True
     )
 
-    # Analysis Results Title
+    # Analysis Results title
     st.markdown(
-        '<div class="analysis-title">Analysis</div>',
+        '<div class="analysis-title">Analysis Results</div>',
         unsafe_allow_html=True
     )
 
     # Make sure a dataset was uploaded on the Home Page
     if "dataset" not in st.session_state:
         st.warning("Please upload a dataset on the Home Page")
+
+        # Back to Home button
+        if st.button("< Home", key="to_home"):
+            st.session_state.page = "home"
+            st.rerun()
+
         st.stop()
 
     # Get the uploaded dataset from session state
@@ -117,7 +171,7 @@ def show_analysis_page():
     with col2:
         analyze_button = st.button("Analyze")
 
-    # Initial analysis state (no previews)
+    # Initial analysis state
     if "analysis_complete" not in st.session_state:
         st.session_state["analysis_complete"] = False
 
@@ -133,7 +187,10 @@ def show_analysis_page():
         else:
             st.warning("Please enter an analysis request.")
 
-    # Display dataset previews after Analyze button is clicked
+    # =========================================================
+    # ANALYSIS RESULTS
+    # =========================================================
+
     if st.session_state["analysis_complete"]:
 
         # Analyzed dataset preview
@@ -159,8 +216,37 @@ def show_analysis_page():
             height=385
         )
 
-        # Back to Home button
-        if st.button("<  Home", key="to_home"):
+    # =========================================================
+    # BOTTOM NAVIGATION
+    # =========================================================
+
+    # Use three columns across the full width of the page.
+    home_column, middle_space, visualization_column = st.columns(
+        [1, 7, 0.9]
+    )
+
+    # Back to Home button
+    with home_column:
+
+        if st.button("< Home", key="to_home"):
+
             st.session_state.page = "home"
+
+            # Reset analysis when returning home
             st.session_state["analysis_complete"] = False
+
             st.rerun()
+
+    # To Visualization button
+    if st.session_state["analysis_complete"]:
+
+        with visualization_column:
+
+            if st.button(
+                "To Visualization >",
+                key="to_visualization"
+            ):
+
+                st.session_state.page = "visualization"
+
+                st.rerun()
