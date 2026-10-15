@@ -151,12 +151,12 @@ def show_analysis_page():
     analysis_request = st.text_area(
         "Enter your analysis request here",
         placeholder="Example: Show the average sales for each product.",
-        height=170
+        height=170 
     )
 
     # Analyze Button
     analyze_space, analyze_column = st.columns(
-        [20, 1]
+        [18, 1]
     )
 
     with analyze_column:

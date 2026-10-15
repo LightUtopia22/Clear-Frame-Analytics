@@ -5,6 +5,10 @@ from components.file_processing import (
     process_uploaded_file,
     FileProcessingError
 )
+from components.data_detection import detect_dataset_types
+from components.data_type_confirmation import (
+    show_data_type_confirmation
+)
 
 
 def show_home_page():
@@ -86,7 +90,6 @@ def show_home_page():
             text-align: center;
         }
 
-
         /* CUSTOM FILE DISPLAY */
         .st-key-file_display {
             width: 350px;
@@ -151,7 +154,6 @@ def show_home_page():
             font-size: 12px;
         }
 
-
         /* REMOVE FILE BUTTON */
         .st-key-remove_selected_file button,
         .st-key-remove_dataset button {
@@ -208,7 +210,6 @@ def show_home_page():
             box-shadow: none !important;
         }
 
-
         /* INVALID FILE ERROR */
         .st-key-file_error {
             width: 350px;
@@ -227,7 +228,6 @@ def show_home_page():
         .st-key-file_error [data-testid="stAlert"] p {
             font-size: 14px;
         }
-
 
         /* UPLOAD SUCCESS */
         .st-key-upload_success {
@@ -248,8 +248,6 @@ def show_home_page():
             font-size: 14px;
         }
 
-
-        
         /* TO ANALYSIS BUTTON */
         .st-key-to_analysis button {
 
@@ -287,11 +285,22 @@ def show_home_page():
             box-shadow: none !important;
         }
 
+        /* Disabled To Analysis button */
+        .st-key-to_analysis button:disabled {
+            background-color: #D9D9D9 !important;
+            border-color: #D9D9D9 !important;
+            color: #777777 !important;
+            cursor: not-allowed !important;
+        }
+
+        .st-key-to_analysis button:disabled p {
+            color: #777777 !important;
+        }
+
         </style>
         """,
         unsafe_allow_html=True
     )
-
 
     # Top Spacing
     st.markdown(
@@ -299,17 +308,14 @@ def show_home_page():
         unsafe_allow_html=True
     )
 
-
     # Title
     st.markdown(
         '<div class="upload-title">Upload Your Dataset</div>',
         unsafe_allow_html=True
     )
 
-
     # Check for Current Dataset
     dataset_exists = "dataset" in st.session_state
-
 
     # No Valid Dataset
     if not dataset_exists:
@@ -348,6 +354,24 @@ def show_home_page():
                         uploaded_file.name
                     )
 
+                    # Detect data types
+                    detection_results = detect_dataset_types(
+                        df
+                    )
+
+                    st.session_state[
+                        "data_type_detection_results"
+                    ] = detection_results
+
+                    # Reset previous type confirmations
+                    st.session_state[
+                        "confirmed_data_types"
+                    ] = {}
+
+                    st.session_state[
+                        "type_confirmation_states"
+                    ] = {}
+
                     # Clear previous error
                     st.session_state.pop(
                         "file_error",
@@ -373,6 +397,22 @@ def show_home_page():
                         None
                     )
 
+                    # Clear detection information
+                    st.session_state.pop(
+                        "data_type_detection_results",
+                        None
+                    )
+
+                    st.session_state.pop(
+                        "confirmed_data_types",
+                        None
+                    )
+
+                    st.session_state.pop(
+                        "type_confirmation_states",
+                        None
+                    )
+
                     # Store error
                     st.session_state["file_error"] = str(error)
 
@@ -381,7 +421,6 @@ def show_home_page():
 
                     # Refresh
                     st.rerun()
-
 
         # Invalid File Display
         else:
@@ -455,7 +494,6 @@ def show_home_page():
                         # Refresh
                         st.rerun()
 
-
             # Error directly below file
             if "file_error" in st.session_state:
 
@@ -464,7 +502,6 @@ def show_home_page():
                     st.error(
                         st.session_state["file_error"]
                     )
-
 
     # Valid Dataset
     if "dataset" in st.session_state:
@@ -539,6 +576,24 @@ def show_home_page():
                         None
                     )
 
+                    # Remove detection results
+                    st.session_state.pop(
+                        "data_type_detection_results",
+                        None
+                    )
+
+                    # Remove confirmed data types
+                    st.session_state.pop(
+                        "confirmed_data_types",
+                        None
+                    )
+
+                    # Remove confirmation states
+                    st.session_state.pop(
+                        "type_confirmation_states",
+                        None
+                    )
+
                     # Remove analysis state
                     st.session_state.pop(
                         "analysis_complete",
@@ -554,16 +609,12 @@ def show_home_page():
                     # Refresh
                     st.rerun()
 
-
-
         # Success Message
         with st.container(key="upload_success"):
 
             st.success(
                 f"Uploaded: {dataset_name}"
             )
-
-
 
         # Dataset Preview
         st.subheader("Dataset Preview")
@@ -575,7 +626,17 @@ def show_home_page():
             height=385
         )
 
-        
+        # Get data type detection results
+        detection_results = st.session_state.get(
+            "data_type_detection_results",
+            []
+        )
+
+        # Data Type Confirmation
+        types_confirmed = show_data_type_confirmation(
+            detection_results
+        )
+
         # To Analysis
         empty_column, button_column = st.columns(
             [8, 0.76]
@@ -585,7 +646,8 @@ def show_home_page():
 
             if st.button(
                 "To Analysis >",
-                key="to_analysis"
+                key="to_analysis",
+                disabled=not types_confirmed
             ):
 
                 st.session_state.page = "analysis"
