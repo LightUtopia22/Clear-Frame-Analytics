@@ -1,6 +1,7 @@
 """
 Visualization Page UI
 """
+
 import streamlit as st
 import matplotlib.pyplot as plt
 
@@ -12,6 +13,9 @@ from components.visualization import (
     get_chart_types,
     get_color_names,
     get_chart_elements,
+    get_default_titles,
+    recommend_chart_type,
+    get_recommendation_reason,
     create_default_color_map,
     update_element_color,
     generate_chart
@@ -25,7 +29,7 @@ def show_visualization_page():
     help_button(
         "Visualization Help",
         """
-        Review and customize the visualization 
+        Review and customize the visualization
         generated from your analysis. Then export
         your visualization when ready.
         """
@@ -74,12 +78,6 @@ def show_visualization_page():
             color: white !important;
         }
 
-        .st-key-to_analysis button:focus,
-        .st-key-to_analysis button:active {
-            color: white !important;
-            box-shadow: none !important;
-        }
-
         /* Export button */
         .st-key-export_button button {
             height: 45px !important;
@@ -93,22 +91,6 @@ def show_visualization_page():
             border: 2px solid #C5C5C5 !important;
             border-radius: 8px !important;
 
-            box-shadow: none !important;
-        }
-
-        .st-key-export_button button p {
-            color: #333333 !important;
-            font-weight: 600 !important;
-        }
-
-        .st-key-export_button button:hover {
-            background-color: #CCCCCC !important;
-            border-color: #B8B8B8 !important;
-            color: #222222 !important;
-        }
-
-        .st-key-export_button button:focus,
-        .st-key-export_button button:active {
             box-shadow: none !important;
         }
 
@@ -129,8 +111,11 @@ def show_visualization_page():
         unsafe_allow_html=True
     )
 
-    # Make sure a dataset exists
-    if "dataset" not in st.session_state:
+    # Make sure an analyzed dataset exists
+    if (
+        "analyzed_dataset" not in st.session_state
+        or st.session_state["analyzed_dataset"] is None
+    ):
 
         st.warning(
             "Please upload and analyze a dataset first."
@@ -140,105 +125,183 @@ def show_visualization_page():
             "< Analysis",
             key="to_analysis"
         ):
+
             st.session_state.page = "analysis"
             st.rerun()
 
         st.stop()
 
-    # Get dataset
-    df = st.session_state["dataset"]
+    # Use analyzed dataset
+    df = st.session_state["analyzed_dataset"]
+
+    # Get analysis plan
+    analysis_plan = st.session_state.get(
+        "analysis_plan"
+    )
+
+    # Get confirmed semantic data types
+    confirmed_types = st.session_state.get(
+        "confirmed_data_types",
+        {}
+    )
 
     # Get available options
     chart_types = get_chart_types()
     color_names = get_color_names()
 
+    # Get recommended chart
+    recommended_chart = recommend_chart_type(
+        df,
+        analysis_plan,
+        confirmed_types
+    )
+
+    # Get recommendation explanation
+    recommendation_reason = (
+        get_recommendation_reason(
+            df,
+            recommended_chart,
+            analysis_plan,
+            confirmed_types
+        )
+    )
+
     # Store selected chart type
     if "visualization_chart_type" not in st.session_state:
-        st.session_state["visualization_chart_type"] = (
-            chart_types[0]
-        )
 
-    current_chart_type = (
-        st.session_state["visualization_chart_type"]
+        st.session_state[
+            "visualization_chart_type"
+        ] = recommended_chart
+
+    current_chart_type = st.session_state[
+        "visualization_chart_type"
+    ]
+
+    # Get default titles
+    default_chart_title, default_x_title, default_y_title = (
+        get_default_titles(
+            df,
+            current_chart_type,
+            confirmed_types,
+            analysis_plan
+        )
     )
+
+    # Store titles
+    if "visualization_chart_title" not in st.session_state:
+
+        st.session_state[
+            "visualization_chart_title"
+        ] = default_chart_title
+
+    if "visualization_x_title" not in st.session_state:
+
+        st.session_state[
+            "visualization_x_title"
+        ] = default_x_title
+
+    if "visualization_y_title" not in st.session_state:
+
+        st.session_state[
+            "visualization_y_title"
+        ] = default_y_title
+
+    # Initialize title inputs
+    if "chart_title_input" not in st.session_state:
+
+        st.session_state[
+            "chart_title_input"
+        ] = st.session_state[
+            "visualization_chart_title"
+        ]
+
+    if "x_axis_title_input" not in st.session_state:
+
+        st.session_state[
+            "x_axis_title_input"
+        ] = st.session_state[
+            "visualization_x_title"
+        ]
+
+    if "y_axis_title_input" not in st.session_state:
+
+        st.session_state[
+            "y_axis_title_input"
+        ] = st.session_state[
+            "visualization_y_title"
+        ]
 
     # Get chart elements
     chart_elements = get_chart_elements(
         df,
-        current_chart_type
+        current_chart_type,
+        confirmed_types,
+        analysis_plan
     )
 
-    # Create initial chart colors
+    # Create initial colors
     if "visualization_color_map" not in st.session_state:
 
-        st.session_state["visualization_color_map"] = (
-            create_default_color_map(
-                chart_elements,
-                current_chart_type
-            )
+        st.session_state[
+            "visualization_color_map"
+        ] = create_default_color_map(
+            chart_elements,
+            current_chart_type
         )
 
-    # Add colors for any new chart elements
+    # Add missing chart colors
     for element in chart_elements:
 
         element_name = str(element)
 
         if (
             element_name
-            not in st.session_state["visualization_color_map"]
+            not in st.session_state[
+                "visualization_color_map"
+            ]
         ):
 
-            if current_chart_type in [
-                "Pie Chart",
-                "Line Chart"
-            ]:
-
-                element_index = chart_elements.index(
-                    element
+            temporary_map = (
+                create_default_color_map(
+                    chart_elements,
+                    current_chart_type
                 )
+            )
 
-                temporary_map = (
-                    create_default_color_map(
-                        chart_elements,
-                        current_chart_type
-                    )
-                )
-
-                st.session_state[
-                    "visualization_color_map"
-                ][element_name] = temporary_map[
-                    element_name
-                ]
-
-            else:
-
-                st.session_state[
-                    "visualization_color_map"
-                ][element_name] = CHART_COLORS[
-                    "Blue"
-                ]
-
-    # Store axis titles
-    if "visualization_x_title" not in st.session_state:
-        st.session_state["visualization_x_title"] = ""
-
-    if "visualization_y_title" not in st.session_state:
-        st.session_state["visualization_y_title"] = ""
+            st.session_state[
+                "visualization_color_map"
+            ][element_name] = temporary_map[
+                element_name
+            ]
 
     # Store previous chart element
     if "previous_chart_element" not in st.session_state:
-        st.session_state["previous_chart_element"] = None
+
+        st.session_state[
+            "previous_chart_element"
+        ] = None
 
     # Generate chart
     figure = generate_chart(
         df,
         current_chart_type,
-        st.session_state["visualization_color_map"],
-        st.session_state["visualization_x_title"],
-        st.session_state["visualization_y_title"]
+        st.session_state[
+            "visualization_color_map"
+        ],
+        st.session_state[
+            "visualization_chart_title"
+        ],
+        st.session_state[
+            "visualization_x_title"
+        ],
+        st.session_state[
+            "visualization_y_title"
+        ],
+        confirmed_types,
+        analysis_plan
     )
 
-    # Display smaller centered chart
+    # Display centered chart
     chart_left, chart_center, chart_right = st.columns(
         [1, 5, 1.4]
     )
@@ -258,33 +321,84 @@ def show_visualization_page():
 
             st.info(
                 "A visualization could not be generated "
-                "from the current dataset."
+                "from the current analyzed dataset."
             )
 
-    # Space before customization controls
+    # Space before controls
     st.markdown(
         "<div style='height: 20px;'></div>",
         unsafe_allow_html=True
     )
 
-    # Customization controls
-    chart_column, element_column, color_column, x_column, y_column = (
+    # Recommendation message
+    st.info(
+        f"Recommended chart: {recommended_chart}. "
+        f"{recommendation_reason}"
+    )
+
+    # Warn if user selects another chart
+    if current_chart_type != recommended_chart:
+
+        st.warning(
+            f"{current_chart_type} is not the recommended "
+            f"chart for this analysis. "
+            f"The recommended chart is {recommended_chart}."
+        )
+
+    # Main controls
+    chart_column, element_column, color_column = (
         st.columns(
-            [1.2, 1.2, 1.1, 1.4, 1.4]
+            [1.2, 1.2, 1.1]
         )
     )
+
+    # Create display names for chart dropdown
+    chart_display_options = []
+
+    for chart_type in chart_types:
+
+        if chart_type == recommended_chart:
+
+            chart_display_options.append(
+                f"{chart_type} (Recommended)"
+            )
+
+        else:
+
+            chart_display_options.append(
+                chart_type
+            )
+
+    # Current dropdown value
+    if current_chart_type == recommended_chart:
+
+        current_display_value = (
+            f"{current_chart_type} (Recommended)"
+        )
+
+    else:
+
+        current_display_value = current_chart_type
 
     # Chart type
     with chart_column:
 
-        selected_chart_type = st.selectbox(
+        selected_chart_display = st.selectbox(
             "Chart / Graph",
-            chart_types,
-            index=chart_types.index(
-                current_chart_type
+            chart_display_options,
+            index=chart_display_options.index(
+                current_display_value
             ),
             key="chart_type_selector"
         )
+
+    # Remove recommended label
+    selected_chart_type = (
+        selected_chart_display.replace(
+            " (Recommended)",
+            ""
+        )
+    )
 
     # Change chart type
     if selected_chart_type != current_chart_type:
@@ -295,7 +409,9 @@ def show_visualization_page():
 
         new_elements = get_chart_elements(
             df,
-            selected_chart_type
+            selected_chart_type,
+            confirmed_types,
+            analysis_plan
         )
 
         st.session_state[
@@ -305,16 +421,51 @@ def show_visualization_page():
             selected_chart_type
         )
 
+        new_chart_title, new_x_title, new_y_title = (
+            get_default_titles(
+                df,
+                selected_chart_type,
+                confirmed_types,
+                analysis_plan
+            )
+        )
+
+        st.session_state[
+            "visualization_chart_title"
+        ] = new_chart_title
+
+        st.session_state[
+            "visualization_x_title"
+        ] = new_x_title
+
+        st.session_state[
+            "visualization_y_title"
+        ] = new_y_title
+
+        st.session_state[
+            "chart_title_input"
+        ] = new_chart_title
+
+        st.session_state[
+            "x_axis_title_input"
+        ] = new_x_title
+
+        st.session_state[
+            "y_axis_title_input"
+        ] = new_y_title
+
         st.session_state[
             "previous_chart_element"
         ] = None
 
         if "chart_element_selector" in st.session_state:
+
             del st.session_state[
                 "chart_element_selector"
             ]
 
         if "chart_color_selector" in st.session_state:
+
             del st.session_state[
                 "chart_color_selector"
             ]
@@ -324,7 +475,9 @@ def show_visualization_page():
     # Refresh chart elements
     chart_elements = get_chart_elements(
         df,
-        selected_chart_type
+        selected_chart_type,
+        confirmed_types,
+        analysis_plan
     )
 
     # Chart element options
@@ -344,10 +497,12 @@ def show_visualization_page():
             key="chart_element_selector"
         )
 
-    # Reset color selection when element changes
+    # Reset color when element changes
     if (
         selected_element
-        != st.session_state["previous_chart_element"]
+        != st.session_state[
+            "previous_chart_element"
+        ]
     ):
 
         st.session_state[
@@ -355,6 +510,7 @@ def show_visualization_page():
         ] = selected_element
 
         if "chart_color_selector" in st.session_state:
+
             st.session_state[
                 "chart_color_selector"
             ] = "Select a color"
@@ -373,29 +529,54 @@ def show_visualization_page():
             key="chart_color_selector"
         )
 
-    # X-axis title
-    with x_column:
+    # Title controls
+    if selected_chart_type == "Pie Chart":
 
-        x_axis_title = st.text_input(
-            "X-Axis Title:",
-            value=st.session_state[
-                "visualization_x_title"
-            ],
-            key="x_axis_title_input"
+        title_column = st.columns(
+            [1, 2, 1]
+        )[1]
+
+        with title_column:
+
+            chart_title = st.text_input(
+                "Chart Title:",
+                key="chart_title_input"
+            )
+
+        x_axis_title = ""
+        y_axis_title = ""
+
+    else:
+
+        title_column, x_column, y_column = st.columns(
+            [1.4, 1.4, 1.4]
         )
 
-    # Y-axis title
-    with y_column:
+        # Chart title
+        with title_column:
 
-        y_axis_title = st.text_input(
-            "Y-Axis Title:",
-            value=st.session_state[
-                "visualization_y_title"
-            ],
-            key="y_axis_title_input"
-        )
+            chart_title = st.text_input(
+                "Chart Title:",
+                key="chart_title_input"
+            )
 
-    # Apply color after element and color are selected
+        # X-axis title
+        with x_column:
+
+            x_axis_title = st.text_input(
+                "X-Axis Title:",
+                key="x_axis_title_input"
+            )
+
+        # Y-axis title
+        with y_column:
+
+            y_axis_title = st.text_input(
+                "Y-Axis Title:",
+                key="y_axis_title_input"
+            )
+
+    # Apply selected color
     if (
         selected_element != "Select an element"
         and selected_color != "Select a color"
@@ -427,29 +608,48 @@ def show_visualization_page():
 
             st.rerun()
 
-    # Update X-axis title
+    # Update chart title
     if (
-        x_axis_title
-        != st.session_state["visualization_x_title"]
+        chart_title
+        != st.session_state[
+            "visualization_chart_title"
+        ]
     ):
 
         st.session_state[
-            "visualization_x_title"
-        ] = x_axis_title
+            "visualization_chart_title"
+        ] = chart_title
 
         st.rerun()
 
-    # Update Y-axis title
-    if (
-        y_axis_title
-        != st.session_state["visualization_y_title"]
-    ):
+    # Update axis titles
+    if selected_chart_type != "Pie Chart":
 
-        st.session_state[
-            "visualization_y_title"
-        ] = y_axis_title
+        if (
+            x_axis_title
+            != st.session_state[
+                "visualization_x_title"
+            ]
+        ):
 
-        st.rerun()
+            st.session_state[
+                "visualization_x_title"
+            ] = x_axis_title
+
+            st.rerun()
+
+        if (
+            y_axis_title
+            != st.session_state[
+                "visualization_y_title"
+            ]
+        ):
+
+            st.session_state[
+                "visualization_y_title"
+            ] = y_axis_title
+
+            st.rerun()
 
     # Space before Export
     st.markdown(
@@ -485,7 +685,6 @@ def show_visualization_page():
         key="to_analysis"
     ):
 
-        # Keep the existing analysis and previews
         st.session_state.page = "analysis"
 
         st.rerun()

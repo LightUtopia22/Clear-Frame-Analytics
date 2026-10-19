@@ -3,10 +3,37 @@ Analysis Page UI
 '''
 
 import streamlit as st
-import pandas as pd
 
 from components.help_button import help_button
 from components.logo import show_logo
+from components.ai_analysis import analyze_dataset, AnalysisError
+
+
+def reset_visualization_state():
+    """
+    Reset visualization settings when a new
+    analysis result is generated.
+    """
+
+    visualization_keys = [
+        "visualization_chart_type",
+        "visualization_color_map",
+        "visualization_chart_title",
+        "visualization_x_title",
+        "visualization_y_title",
+        "previous_chart_element",
+        "chart_type_selector",
+        "chart_element_selector",
+        "chart_color_selector",
+        "chart_title_input",
+        "x_axis_title_input",
+        "y_axis_title_input"
+    ]
+
+    for key in visualization_keys:
+
+        if key in st.session_state:
+            del st.session_state[key]
 
 
 def show_analysis_page():
@@ -147,10 +174,23 @@ def show_analysis_page():
     # Get the uploaded dataset from session state
     df = st.session_state["dataset"]
 
+    # Initial analysis state
+    if "analysis_complete" not in st.session_state:
+        st.session_state["analysis_complete"] = False
+
+    if "analyzed_dataset" not in st.session_state:
+        st.session_state["analyzed_dataset"] = None
+
+    if "analysis_plan" not in st.session_state:
+        st.session_state["analysis_plan"] = None
+
     # Analysis Request Box
     analysis_request = st.text_area(
         "Enter your analysis request here",
-        placeholder="Example: Show the average sales for each product.",
+        placeholder=(
+            "Example: Show the average salary for each department "
+            "and sort the results from highest to lowest."
+        ),
         height=170
     )
 
@@ -164,17 +204,51 @@ def show_analysis_page():
             "Analyze"
         )
 
-    # Initial analysis state
-    if "analysis_complete" not in st.session_state:
-        st.session_state["analysis_complete"] = False
-
     # When Analyze button is clicked
     if analyze_button:
 
         if analysis_request.strip():
 
-            # Analysis processing will be added here later
-            st.session_state["analysis_complete"] = True
+            try:
+
+                with st.spinner("Analyzing dataset..."):
+
+                    analyzed_df, plan = analyze_dataset(
+                        analysis_request,
+                        df
+                    )
+
+                # Save the analyzed dataset
+                st.session_state["analyzed_dataset"] = analyzed_df
+
+                # Save the structured analysis plan
+                st.session_state["analysis_plan"] = (
+                    plan.model_dump(mode="json")
+                )
+
+                # Reset old visualization settings
+                reset_visualization_state()
+
+                # Analysis completed successfully
+                st.session_state["analysis_complete"] = True
+
+            except AnalysisError as error:
+
+                st.session_state["analysis_complete"] = False
+                st.session_state["analyzed_dataset"] = None
+                st.session_state["analysis_plan"] = None
+
+                st.error(str(error))
+
+            except Exception as error:
+
+                st.session_state["analysis_complete"] = False
+                st.session_state["analyzed_dataset"] = None
+                st.session_state["analysis_plan"] = None
+
+                st.error(
+                    f"An unexpected error occurred during analysis: {error}"
+                )
 
         else:
             st.warning("Please enter an analysis request.")
@@ -182,11 +256,10 @@ def show_analysis_page():
     # Analysis results
     if st.session_state["analysis_complete"]:
 
+        analyzed_df = st.session_state["analyzed_dataset"]
+
         # Analyzed dataset preview
         st.subheader("Analyzed Dataset Preview")
-
-        # Placeholder until analysis processing is implemented
-        analyzed_df = df.copy()
 
         st.dataframe(
             analyzed_df,
@@ -219,6 +292,10 @@ def show_analysis_page():
 
             # Reset analysis when returning home
             st.session_state["analysis_complete"] = False
+            st.session_state["analyzed_dataset"] = None
+            st.session_state["analysis_plan"] = None
+
+            reset_visualization_state()
 
             st.rerun()
 

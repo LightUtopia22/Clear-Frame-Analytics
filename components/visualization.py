@@ -1,9 +1,13 @@
 """
 Visualization Component
-Handles chart generation, chart element selection,
-color customization, and axis title customization.
+
+Handles analysis-aware chart generation,
+automatic column selection, chart customization,
+colors, titles, and chart recommendations.
 """
+
 import matplotlib.pyplot as plt
+import pandas as pd
 
 
 CHART_COLORS = {
@@ -45,65 +49,824 @@ CHART_TYPES = [
 
 
 def get_chart_types():
-    """Return the available chart types."""
+    """Return available chart types."""
 
     return CHART_TYPES
 
 
 def get_color_names():
-    """Return the available chart colors."""
+    """Return available chart colors."""
 
     return list(CHART_COLORS.keys())
 
 
-def get_numeric_columns(df):
-    """Return numeric columns from the dataset."""
+def is_identifier_column(column, confirmed_types=None):
+    """Determine whether a column represents an identifier."""
 
-    return df.select_dtypes(
+    if confirmed_types:
+
+        confirmed_type = confirmed_types.get(column)
+
+        if confirmed_type == "Identifier":
+            return True
+
+    column_name = (
+        str(column)
+        .lower()
+        .replace("_", "")
+        .replace(" ", "")
+    )
+
+    identifier_names = {
+        "id",
+        "employeeid",
+        "customerid",
+        "productid",
+        "orderid",
+        "userid",
+        "studentid",
+        "accountid",
+        "transactionid",
+        "recordid"
+    }
+
+    if column_name in identifier_names:
+        return True
+
+    if column_name.endswith("id"):
+        return True
+
+    return False
+
+
+def get_numeric_columns(df, confirmed_types=None):
+    """Return meaningful numeric measurement columns."""
+
+    numeric_columns = df.select_dtypes(
         include="number"
     ).columns.tolist()
 
+    return [
+        column
+        for column in numeric_columns
+        if not is_identifier_column(
+            column,
+            confirmed_types
+        )
+    ]
 
-def get_chart_elements(df, chart_type):
+
+def get_datetime_columns(df, confirmed_types=None):
+    """Return date and time columns."""
+
+    datetime_columns = []
+
+    for column in df.columns:
+
+        if confirmed_types:
+
+            confirmed_type = confirmed_types.get(
+                column
+            )
+
+            if confirmed_type == "Date/Time":
+                datetime_columns.append(column)
+                continue
+
+        if pd.api.types.is_datetime64_any_dtype(
+            df[column]
+        ):
+            datetime_columns.append(column)
+
+    return datetime_columns
+
+
+def get_categorical_columns(df, confirmed_types=None):
+    """Return reasonable categorical chart columns."""
+
+    categorical_columns = []
+
+    for column in df.columns:
+
+        if is_identifier_column(
+            column,
+            confirmed_types
+        ):
+            continue
+
+        if confirmed_types:
+
+            confirmed_type = confirmed_types.get(
+                column
+            )
+
+            if confirmed_type == "Categorical":
+                categorical_columns.append(column)
+                continue
+
+        if (
+            pd.api.types.is_object_dtype(df[column])
+            or pd.api.types.is_string_dtype(df[column])
+            or pd.api.types.is_bool_dtype(df[column])
+        ):
+
+            unique_count = df[column].nunique(
+                dropna=True
+            )
+
+            if unique_count <= 20:
+                categorical_columns.append(column)
+
+    return categorical_columns
+
+
+def get_text_label_column(df, confirmed_types=None):
     """
-    Return the elements that can be individually
-    customized for the selected chart type.
+    Find a useful text column for labeling
+    individual records.
     """
 
-    numeric_columns = get_numeric_columns(df)
+    preferred_names = [
+        "name",
+        "employee_name",
+        "employee name",
+        "product_name",
+        "product name",
+        "customer_name",
+        "customer name"
+    ]
 
-    if not numeric_columns:
+    for preferred_name in preferred_names:
+
+        for column in df.columns:
+
+            if str(column).lower() == preferred_name:
+                return column
+
+    for column in df.columns:
+
+        if is_identifier_column(
+            column,
+            confirmed_types
+        ):
+            continue
+
+        if (
+            pd.api.types.is_object_dtype(df[column])
+            or pd.api.types.is_string_dtype(df[column])
+        ):
+
+            unique_count = df[column].nunique(
+                dropna=True
+            )
+
+            if (
+                unique_count > 1
+                and unique_count <= 20
+            ):
+                return column
+
+    return None
+
+
+def get_plan_operations(analysis_plan):
+    """Return operations stored in the analysis plan."""
+
+    if not analysis_plan:
         return []
 
-    if chart_type == "Pie Chart":
-        category_column = df.columns[0]
+    return analysis_plan.get(
+        "operations",
+        []
+    )
+
+
+def get_analysis_focus_column(
+    df,
+    analysis_plan
+):
+    """
+    Determine the main numeric column referenced
+    by the user's analysis request.
+    """
+
+    operations = get_plan_operations(
+        analysis_plan
+    )
+
+    for operation in reversed(operations):
+
+        operation_type = operation.get(
+            "operation"
+        )
+
+        if operation_type == "sort":
+
+            column = operation.get("column")
+
+            if (
+                column in df.columns
+                and pd.api.types.is_numeric_dtype(
+                    df[column]
+                )
+            ):
+                return column
+
+        if operation_type == "calculated_column":
+
+            column = operation.get(
+                "new_column"
+            )
+
+            if (
+                column in df.columns
+                and pd.api.types.is_numeric_dtype(
+                    df[column]
+                )
+            ):
+                return column
+
+        if operation_type == "aggregate":
+
+            target = operation.get(
+                "target_column"
+            )
+
+            aggregation = operation.get(
+                "aggregation"
+            )
+
+            expected_name = (
+                f"{str(aggregation).title()} "
+                f"of {target}"
+            )
+
+            if expected_name in df.columns:
+                return expected_name
+
+            if target in df.columns:
+                return target
+
+        if operation_type == "group_aggregate":
+
+            target = operation.get(
+                "target_column"
+            )
+
+            aggregation = operation.get(
+                "aggregation"
+            )
+
+            expected_name = (
+                f"{str(aggregation).title()} "
+                f"of {target}"
+            )
+
+            if expected_name in df.columns:
+                return expected_name
+
+            if target in df.columns:
+                return target
+
+    return None
+
+
+def get_analysis_group_column(
+    df,
+    analysis_plan
+):
+    """Find a grouping column used by the analysis."""
+
+    operations = get_plan_operations(
+        analysis_plan
+    )
+
+    for operation in reversed(operations):
+
+        if operation.get(
+            "operation"
+        ) == "group_aggregate":
+
+            group_columns = operation.get(
+                "group_columns"
+            )
+
+            if group_columns:
+
+                for column in group_columns:
+
+                    if column in df.columns:
+                        return column
+
+    return None
+
+
+def recommend_chart_type(
+    df,
+    analysis_plan=None,
+    confirmed_types=None
+):
+    """
+    Recommend the initial chart type based on
+    the analysis plan and resulting dataset.
+    """
+
+    operations = get_plan_operations(
+        analysis_plan
+    )
+
+    for operation in operations:
+
+        if operation.get(
+            "operation"
+        ) == "group_aggregate":
+            return "Bar Chart"
+
+    for operation in operations:
+
+        if operation.get(
+            "operation"
+        ) == "sort":
+            return "Bar Chart"
+
+    numeric_columns = get_numeric_columns(
+        df,
+        confirmed_types
+    )
+
+    categorical_columns = get_categorical_columns(
+        df,
+        confirmed_types
+    )
+
+    datetime_columns = get_datetime_columns(
+        df,
+        confirmed_types
+    )
+
+    if datetime_columns and numeric_columns:
+        return "Line Chart"
+
+    if categorical_columns and numeric_columns:
+        return "Bar Chart"
+
+    if len(numeric_columns) >= 2:
+        return "Scatter Plot"
+
+    if len(numeric_columns) == 1:
+        return "Histogram"
+
+    if categorical_columns:
+        return "Pie Chart"
+
+    return "Bar Chart"
+
+
+def get_recommendation_reason(
+    df,
+    recommended_chart,
+    analysis_plan=None,
+    confirmed_types=None
+):
+    """
+    Return a short explanation for why a chart
+    was recommended.
+    """
+
+    configuration = get_chart_configuration(
+        df,
+        recommended_chart,
+        confirmed_types,
+        analysis_plan
+    )
+
+    x_column = configuration["x_column"]
+    y_column = configuration["y_column"]
+    category_column = configuration["category_column"]
+
+    if recommended_chart == "Bar Chart":
+
+        if x_column and y_column:
+            return (
+                f"Best fit for comparing {y_column} "
+                f"across {x_column}."
+            )
 
         return (
-            df[category_column]
-            .dropna()
-            .astype(str)
-            .unique()
-            .tolist()
+            "Best fit for comparing values "
+            "across individual records."
         )
+
+    if recommended_chart == "Line Chart":
+
+        if x_column and y_column:
+            return (
+                f"Best fit for showing how {y_column} "
+                f"changes across {x_column}."
+            )
+
+        return (
+            "Best fit for showing changes "
+            "across an ordered sequence."
+        )
+
+    if recommended_chart == "Scatter Plot":
+
+        if x_column and y_column:
+            return (
+                f"Best fit for comparing the relationship "
+                f"between {x_column} and {y_column}."
+            )
+
+        return (
+            "Best fit for comparing two numeric variables."
+        )
+
+    if recommended_chart == "Histogram":
+
+        if x_column:
+            return (
+                f"Best fit for showing the distribution "
+                f"of {x_column}."
+            )
+
+        return (
+            "Best fit for showing the distribution "
+            "of a numeric column."
+        )
+
+    if recommended_chart == "Pie Chart":
+
+        if category_column:
+            return (
+                f"Best fit for showing the proportion "
+                f"of records in each {category_column} category."
+            )
+
+        return (
+            "Best fit for showing category proportions."
+        )
+
+    if recommended_chart == "Box Plot":
+
+        if y_column:
+            return (
+                f"Best fit for showing the spread "
+                f"and distribution of {y_column}."
+            )
+
+        return (
+            "Best fit for showing numeric distributions "
+            "and possible outliers."
+        )
+
+    return "Recommended based on the current analysis."
+
+
+def get_chart_configuration(
+    df,
+    chart_type,
+    confirmed_types=None,
+    analysis_plan=None
+):
+    """
+    Determine the columns that should be used
+    by the selected chart.
+    """
+
+    numeric_columns = get_numeric_columns(
+        df,
+        confirmed_types
+    )
+
+    categorical_columns = get_categorical_columns(
+        df,
+        confirmed_types
+    )
+
+    datetime_columns = get_datetime_columns(
+        df,
+        confirmed_types
+    )
+
+    focus_column = get_analysis_focus_column(
+        df,
+        analysis_plan
+    )
+
+    group_column = get_analysis_group_column(
+        df,
+        analysis_plan
+    )
+
+    label_column = get_text_label_column(
+        df,
+        confirmed_types
+    )
+
+    configuration = {
+        "x_column": None,
+        "y_column": None,
+        "category_column": None,
+        "numeric_columns": numeric_columns
+    }
 
     if chart_type == "Bar Chart":
-        category_column = df.columns[0]
 
-        return (
-            df[category_column]
-            .dropna()
-            .astype(str)
-            .unique()
-            .tolist()
-        )
+        if group_column and focus_column:
+            configuration["x_column"] = group_column
+            configuration["y_column"] = focus_column
+
+        elif label_column and focus_column:
+            configuration["x_column"] = label_column
+            configuration["y_column"] = focus_column
+
+        elif categorical_columns and focus_column:
+            configuration["x_column"] = categorical_columns[0]
+            configuration["y_column"] = focus_column
+
+        elif categorical_columns and numeric_columns:
+            configuration["x_column"] = categorical_columns[0]
+            configuration["y_column"] = numeric_columns[0]
+
+        elif label_column and numeric_columns:
+            configuration["x_column"] = label_column
+            configuration["y_column"] = numeric_columns[0]
+
+        elif numeric_columns:
+            configuration["y_column"] = (
+                focus_column
+                if focus_column
+                else numeric_columns[0]
+            )
+
+    elif chart_type == "Line Chart":
+
+        if datetime_columns and focus_column:
+            configuration["x_column"] = datetime_columns[0]
+            configuration["y_column"] = focus_column
+
+        elif datetime_columns and numeric_columns:
+            configuration["x_column"] = datetime_columns[0]
+            configuration["y_column"] = numeric_columns[0]
+
+        elif len(numeric_columns) >= 2:
+            configuration["x_column"] = numeric_columns[0]
+
+            if (
+                focus_column
+                and focus_column != numeric_columns[0]
+            ):
+                configuration["y_column"] = focus_column
+
+            else:
+                configuration["y_column"] = numeric_columns[1]
+
+        elif numeric_columns:
+            configuration["y_column"] = (
+                focus_column
+                if focus_column
+                else numeric_columns[0]
+            )
+
+    elif chart_type == "Scatter Plot":
+
+        if len(numeric_columns) >= 2:
+
+            if focus_column in numeric_columns:
+
+                other_columns = [
+                    column
+                    for column in numeric_columns
+                    if column != focus_column
+                ]
+
+                if other_columns:
+                    configuration["x_column"] = other_columns[0]
+                    configuration["y_column"] = focus_column
+
+            else:
+                configuration["x_column"] = numeric_columns[0]
+                configuration["y_column"] = numeric_columns[1]
+
+        elif numeric_columns:
+            configuration["y_column"] = numeric_columns[0]
+
+    elif chart_type == "Histogram":
+
+        if focus_column:
+            configuration["x_column"] = focus_column
+
+        elif numeric_columns:
+            configuration["x_column"] = numeric_columns[0]
+
+    elif chart_type == "Pie Chart":
+
+        if group_column:
+            configuration["category_column"] = group_column
+
+        elif categorical_columns:
+            configuration["category_column"] = categorical_columns[0]
+
+    elif chart_type == "Box Plot":
+
+        if group_column and focus_column:
+            configuration["x_column"] = group_column
+            configuration["y_column"] = focus_column
+
+        elif categorical_columns and focus_column:
+            configuration["x_column"] = categorical_columns[0]
+            configuration["y_column"] = focus_column
+
+        elif categorical_columns and numeric_columns:
+            configuration["x_column"] = categorical_columns[0]
+            configuration["y_column"] = numeric_columns[0]
+
+        elif numeric_columns:
+            configuration["y_column"] = (
+                focus_column
+                if focus_column
+                else numeric_columns[0]
+            )
+
+    return configuration
+
+
+def get_default_titles(
+    df,
+    chart_type,
+    confirmed_types=None,
+    analysis_plan=None
+):
+    """Generate meaningful default chart titles."""
+
+    configuration = get_chart_configuration(
+        df,
+        chart_type,
+        confirmed_types,
+        analysis_plan
+    )
+
+    x_column = configuration["x_column"]
+    y_column = configuration["y_column"]
+    category_column = configuration["category_column"]
+
+    chart_title = ""
+    x_title = ""
+    y_title = ""
+
+    if chart_type == "Bar Chart":
+
+        if x_column and y_column:
+            chart_title = (
+                f"{y_column} by {x_column}"
+            )
+
+            x_title = str(x_column)
+            y_title = str(y_column)
+
+        elif y_column:
+            chart_title = str(y_column)
+            x_title = "Record"
+            y_title = str(y_column)
+
+    elif chart_type == "Line Chart":
+
+        if x_column and y_column:
+            chart_title = (
+                f"{y_column} by {x_column}"
+            )
+
+            x_title = str(x_column)
+            y_title = str(y_column)
+
+        elif y_column:
+            chart_title = str(y_column)
+            x_title = "Record"
+            y_title = str(y_column)
+
+    elif chart_type == "Scatter Plot":
+
+        if x_column and y_column:
+            chart_title = (
+                f"{y_column} vs {x_column}"
+            )
+
+            x_title = str(x_column)
+            y_title = str(y_column)
+
+        elif y_column:
+            chart_title = str(y_column)
+            x_title = "Record"
+            y_title = str(y_column)
+
+    elif chart_type == "Histogram":
+
+        if x_column:
+            chart_title = (
+                f"Distribution of {x_column}"
+            )
+
+            x_title = str(x_column)
+            y_title = "Frequency"
+
+    elif chart_type == "Pie Chart":
+
+        if category_column:
+            chart_title = (
+                f"Distribution of {category_column}"
+            )
+
+    elif chart_type == "Box Plot":
+
+        if x_column and y_column:
+            chart_title = (
+                f"{y_column} Distribution by {x_column}"
+            )
+
+            x_title = str(x_column)
+            y_title = str(y_column)
+
+        elif y_column:
+            chart_title = (
+                f"Distribution of {y_column}"
+            )
+
+            x_title = str(y_column)
+            y_title = str(y_column)
+
+    return chart_title, x_title, y_title
+
+
+def get_chart_elements(
+    df,
+    chart_type,
+    confirmed_types=None,
+    analysis_plan=None
+):
+    """Return customizable chart elements."""
+
+    configuration = get_chart_configuration(
+        df,
+        chart_type,
+        confirmed_types,
+        analysis_plan
+    )
+
+    x_column = configuration["x_column"]
+    y_column = configuration["y_column"]
+    category_column = configuration["category_column"]
+
+    if chart_type == "Bar Chart":
+
+        if x_column:
+            return (
+                df[x_column]
+                .dropna()
+                .astype(str)
+                .unique()
+                .tolist()
+            )
+
+        if y_column:
+            return [str(y_column)]
+
+    if chart_type == "Pie Chart":
+
+        if category_column:
+            return (
+                df[category_column]
+                .dropna()
+                .astype(str)
+                .unique()
+                .tolist()
+            )
 
     if chart_type in [
         "Line Chart",
         "Scatter Plot",
-        "Histogram",
-        "Box Plot"
+        "Histogram"
     ]:
-        return numeric_columns
+
+        if y_column:
+            return [str(y_column)]
+
+        if x_column:
+            return [str(x_column)]
+
+    if chart_type == "Box Plot":
+
+        if x_column:
+            return (
+                df[x_column]
+                .dropna()
+                .astype(str)
+                .unique()
+                .tolist()
+            )
+
+        if y_column:
+            return [str(y_column)]
 
     return []
 
@@ -112,10 +875,7 @@ def create_default_color_map(
     elements,
     chart_type=None
 ):
-    """
-    Create the initial color assignment for
-    each customizable chart element.
-    """
+    """Create initial chart colors."""
 
     color_map = {}
 
@@ -125,6 +885,7 @@ def create_default_color_map(
             "Pie Chart",
             "Line Chart"
         ]:
+
             color_map[str(element)] = (
                 DEFAULT_CHART_COLORS[
                     index % len(DEFAULT_CHART_COLORS)
@@ -132,6 +893,7 @@ def create_default_color_map(
             )
 
         else:
+
             color_map[str(element)] = (
                 CHART_COLORS["Blue"]
             )
@@ -144,9 +906,7 @@ def update_element_color(
     selected_element,
     selected_color
 ):
-    """
-    Change the color of one selected chart element.
-    """
+    """Change one chart element color."""
 
     if selected_element is None:
         return color_map
@@ -165,17 +925,35 @@ def generate_chart(
     df,
     chart_type,
     color_map,
+    chart_title="",
     x_axis_title="",
-    y_axis_title=""
+    y_axis_title="",
+    confirmed_types=None,
+    analysis_plan=None
 ):
-    """
-    Generate the selected chart using the
-    current customization settings.
-    """
+    """Generate the selected chart."""
 
-    numeric_columns = get_numeric_columns(df)
+    configuration = get_chart_configuration(
+        df,
+        chart_type,
+        confirmed_types,
+        analysis_plan
+    )
 
-    if not numeric_columns:
+    numeric_columns = configuration[
+        "numeric_columns"
+    ]
+
+    if (
+        not numeric_columns
+        and chart_type != "Pie Chart"
+    ):
+        return None
+
+    if (
+        chart_type == "Pie Chart"
+        and not configuration["category_column"]
+    ):
         return None
 
     figure, axis = plt.subplots(
@@ -183,60 +961,79 @@ def generate_chart(
     )
 
     if chart_type == "Bar Chart":
+
         _create_bar_chart(
             df,
             axis,
-            numeric_columns,
+            configuration,
             color_map
         )
 
     elif chart_type == "Line Chart":
+
         _create_line_chart(
             df,
             axis,
-            numeric_columns,
+            configuration,
             color_map
         )
 
     elif chart_type == "Scatter Plot":
+
         _create_scatter_plot(
             df,
             axis,
-            numeric_columns,
+            configuration,
             color_map
         )
 
     elif chart_type == "Histogram":
+
         _create_histogram(
             df,
             axis,
-            numeric_columns,
+            configuration,
             color_map
         )
 
     elif chart_type == "Pie Chart":
+
         _create_pie_chart(
             df,
             axis,
-            numeric_columns,
+            configuration,
             color_map
         )
 
     elif chart_type == "Box Plot":
+
         _create_box_plot(
             df,
             axis,
-            numeric_columns,
+            configuration,
             color_map
+        )
+
+    if chart_title:
+
+        axis.set_title(
+            chart_title,
+            fontsize=14,
+            fontweight="bold",
+            pad=12
         )
 
     if chart_type != "Pie Chart":
 
         if x_axis_title:
-            axis.set_xlabel(x_axis_title)
+            axis.set_xlabel(
+                x_axis_title
+            )
 
         if y_axis_title:
-            axis.set_ylabel(y_axis_title)
+            axis.set_ylabel(
+                y_axis_title
+            )
 
     figure.tight_layout()
 
@@ -246,87 +1043,129 @@ def generate_chart(
 def _create_bar_chart(
     df,
     axis,
-    numeric_columns,
+    configuration,
     color_map
 ):
     """Create a bar chart."""
 
-    category_column = df.columns[0]
-    numeric_column = numeric_columns[0]
+    x_column = configuration["x_column"]
+    y_column = configuration["y_column"]
 
-    chart_data = (
-        df.groupby(category_column)[numeric_column]
-        .mean()
-    )
+    if x_column and y_column:
 
-    colors = [
-        color_map.get(
-            str(element),
-            CHART_COLORS["Blue"]
-        )
-        for element in chart_data.index
-    ]
+        chart_data = df[
+            [x_column, y_column]
+        ].dropna()
 
-    axis.bar(
-        chart_data.index.astype(str),
-        chart_data.values,
-        color=colors
-    )
+        if chart_data[x_column].duplicated().any():
 
-    axis.set_xlabel(str(category_column))
-    axis.set_ylabel(str(numeric_column))
+            chart_data = (
+                chart_data.groupby(
+                    x_column,
+                    dropna=False,
+                    sort=False
+                )[y_column]
+                .mean()
+                .reset_index()
+            )
 
-    axis.tick_params(
-        axis="x",
-        rotation=45
-    )
+        colors = [
+            color_map.get(
+                str(element),
+                CHART_COLORS["Blue"]
+            )
+            for element in chart_data[x_column]
+        ]
 
-
-def _create_line_chart(
-    df,
-    axis,
-    numeric_columns,
-    color_map
-):
-    """Create a line chart."""
-
-    for index, column in enumerate(numeric_columns):
-
-        color = color_map.get(
-            str(column),
-            DEFAULT_CHART_COLORS[
-                index % len(DEFAULT_CHART_COLORS)
-            ]
+        axis.bar(
+            chart_data[x_column].astype(str),
+            chart_data[y_column],
+            color=colors
         )
 
-        axis.plot(
-            df.index,
-            df[column],
-            label=str(column),
-            color=color
-        )
+        if len(chart_data) > 6:
 
-    if len(numeric_columns) > 1:
-        axis.legend()
+            axis.tick_params(
+                axis="x",
+                rotation=45
+            )
 
-
-def _create_scatter_plot(
-    df,
-    axis,
-    numeric_columns,
-    color_map
-):
-    """Create a scatter plot."""
-
-    if len(numeric_columns) >= 2:
-
-        x_column = numeric_columns[0]
-        y_column = numeric_columns[1]
+    elif y_column:
 
         color = color_map.get(
             str(y_column),
             CHART_COLORS["Blue"]
         )
+
+        axis.bar(
+            range(len(df)),
+            df[y_column],
+            color=color
+        )
+
+
+def _create_line_chart(
+    df,
+    axis,
+    configuration,
+    color_map
+):
+    """Create a line chart."""
+
+    x_column = configuration["x_column"]
+    y_column = configuration["y_column"]
+
+    if not y_column:
+        return
+
+    color = color_map.get(
+        str(y_column),
+        CHART_COLORS["Blue"]
+    )
+
+    if x_column:
+
+        chart_data = df[
+            [x_column, y_column]
+        ].dropna().copy()
+
+        axis.plot(
+            chart_data[x_column],
+            chart_data[y_column],
+            color=color,
+            marker="o"
+        )
+
+    else:
+
+        axis.plot(
+            df.index,
+            df[y_column],
+            color=color,
+            marker="o"
+        )
+
+
+def _create_scatter_plot(
+    df,
+    axis,
+    configuration,
+    color_map
+):
+    """Create a scatter plot."""
+
+    x_column = configuration["x_column"]
+    y_column = configuration["y_column"]
+
+    if not y_column:
+        return
+
+    color = color_map.get(
+        str(y_column),
+        CHART_COLORS["Blue"]
+    )
+
+    if x_column:
 
         axis.scatter(
             df[x_column],
@@ -334,69 +1173,61 @@ def _create_scatter_plot(
             color=color
         )
 
-        axis.set_xlabel(str(x_column))
-        axis.set_ylabel(str(y_column))
-
     else:
-
-        column = numeric_columns[0]
-
-        color = color_map.get(
-            str(column),
-            CHART_COLORS["Blue"]
-        )
 
         axis.scatter(
             df.index,
-            df[column],
+            df[y_column],
             color=color
         )
-
-        axis.set_ylabel(str(column))
 
 
 def _create_histogram(
     df,
     axis,
-    numeric_columns,
+    configuration,
     color_map
 ):
     """Create a histogram."""
 
-    for column in numeric_columns:
+    column = configuration["x_column"]
 
-        color = color_map.get(
-            str(column),
-            CHART_COLORS["Blue"]
-        )
+    if not column:
+        return
 
-        axis.hist(
-            df[column].dropna(),
-            alpha=0.7,
-            label=str(column),
-            color=color,
-            edgecolor="#808080",
-            linewidth=0.7
-        )
+    color = color_map.get(
+        str(column),
+        CHART_COLORS["Blue"]
+    )
 
-    if len(numeric_columns) > 1:
-        axis.legend()
+    axis.hist(
+        df[column].dropna(),
+        color=color,
+        edgecolor="#808080",
+        linewidth=0.7
+    )
 
 
 def _create_pie_chart(
     df,
     axis,
-    numeric_columns,
+    configuration,
     color_map
 ):
     """Create a pie chart."""
 
-    category_column = df.columns[0]
-    numeric_column = numeric_columns[0]
+    category_column = configuration[
+        "category_column"
+    ]
+
+    if not category_column:
+        return
 
     chart_data = (
-        df.groupby(category_column)[numeric_column]
-        .sum()
+        df[category_column]
+        .fillna("Missing")
+        .astype(str)
+        .value_counts()
     )
 
     colors = [
@@ -413,7 +1244,7 @@ def _create_pie_chart(
 
     wedges, labels, percentages = axis.pie(
         chart_data.values,
-        labels=chart_data.index.astype(str),
+        labels=chart_data.index,
         colors=colors,
         autopct="%1.1f%%"
     )
@@ -441,30 +1272,81 @@ def _create_pie_chart(
 def _create_box_plot(
     df,
     axis,
-    numeric_columns,
+    configuration,
     color_map
 ):
     """Create a box plot."""
 
-    box_data = [
-        df[column].dropna()
-        for column in numeric_columns
-    ]
+    x_column = configuration["x_column"]
+    y_column = configuration["y_column"]
 
-    box_plot = axis.boxplot(
-        box_data,
-        tick_labels=numeric_columns,
-        patch_artist=True
-    )
+    if not y_column:
+        return
 
-    for patch, column in zip(
-        box_plot["boxes"],
-        numeric_columns
-    ):
+    if x_column:
 
-        patch.set_facecolor(
+        categories = (
+            df[x_column]
+            .dropna()
+            .astype(str)
+            .unique()
+            .tolist()
+        )
+
+        box_data = []
+        valid_categories = []
+
+        for category in categories:
+
+            values = df.loc[
+                df[x_column].astype(str) == category,
+                y_column
+            ].dropna()
+
+            if not values.empty:
+
+                box_data.append(values)
+                valid_categories.append(category)
+
+        if not box_data:
+            return
+
+        box_plot = axis.boxplot(
+            box_data,
+            tick_labels=valid_categories,
+            patch_artist=True
+        )
+
+        for patch, category in zip(
+            box_plot["boxes"],
+            valid_categories
+        ):
+
+            patch.set_facecolor(
+                color_map.get(
+                    str(category),
+                    CHART_COLORS["Blue"]
+                )
+            )
+
+        if len(valid_categories) > 6:
+
+            axis.tick_params(
+                axis="x",
+                rotation=45
+            )
+
+    else:
+
+        box_plot = axis.boxplot(
+            [df[y_column].dropna()],
+            tick_labels=[str(y_column)],
+            patch_artist=True
+        )
+
+        box_plot["boxes"][0].set_facecolor(
             color_map.get(
-                str(column),
+                str(y_column),
                 CHART_COLORS["Blue"]
             )
         )

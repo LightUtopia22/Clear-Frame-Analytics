@@ -4,3 +4,5 @@ numpy
 openpyxl
 matplotlib
 openai
+pydantic>=2.8
+pytest
