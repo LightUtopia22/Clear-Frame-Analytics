@@ -95,11 +95,13 @@ def all_data_types_confirmed(detection_results):
 
 
 def show_data_type_confirmation(
-    detection_results
+    detection_results,
+    show_interface=True
 ):
     """
-    Display confirmation controls only for
-    columns whose detected type is uncertain.
+    Check whether data types are confirmed and,
+    when requested, display confirmation controls
+    for uncertain columns.
     """
 
     initialize_type_confirmation(
@@ -110,9 +112,14 @@ def show_data_type_confirmation(
         detection_results
     )
 
-    # Hide the entire section once everything is confirmed
+    # Everything is already confirmed
     if not unresolved_columns:
         return True
+
+    # Only check confirmation status
+    # without displaying the interface
+    if not show_interface:
+        return False
 
     st.subheader("Data Type Confirmation")
 

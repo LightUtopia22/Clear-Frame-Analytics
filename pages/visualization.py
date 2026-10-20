@@ -15,7 +15,6 @@ from components.visualization import (
     get_chart_elements,
     get_default_titles,
     recommend_chart_type,
-    get_recommendation_reason,
     create_default_color_map,
     update_element_color,
     generate_chart
@@ -39,14 +38,6 @@ def show_visualization_page():
     st.markdown(
         """
         <style>
-
-        /* Visualization title */
-        .visualization-title {
-            font-size: 60px;
-            font-weight: 600;
-            margin-bottom: 20px;
-            text-align: center;
-        }
 
         /* Back to Analysis button */
         .st-key-to_analysis button {
@@ -105,12 +96,6 @@ def show_visualization_page():
         unsafe_allow_html=True
     )
 
-    # Visualization title
-    st.markdown(
-        '<div class="visualization-title">Visualization</div>',
-        unsafe_allow_html=True
-    )
-
     # Make sure an analyzed dataset exists
     if (
         "analyzed_dataset" not in st.session_state
@@ -154,16 +139,6 @@ def show_visualization_page():
         df,
         analysis_plan,
         confirmed_types
-    )
-
-    # Get recommendation explanation
-    recommendation_reason = (
-        get_recommendation_reason(
-            df,
-            recommended_chart,
-            analysis_plan,
-            confirmed_types
-        )
     )
 
     # Store selected chart type
@@ -329,21 +304,6 @@ def show_visualization_page():
         "<div style='height: 20px;'></div>",
         unsafe_allow_html=True
     )
-
-    # Recommendation message
-    st.info(
-        f"Recommended chart: {recommended_chart}. "
-        f"{recommendation_reason}"
-    )
-
-    # Warn if user selects another chart
-    if current_chart_type != recommended_chart:
-
-        st.warning(
-            f"{current_chart_type} is not the recommended "
-            f"chart for this analysis. "
-            f"The recommended chart is {recommended_chart}."
-        )
 
     # Main controls
     chart_column, element_column, color_column = (

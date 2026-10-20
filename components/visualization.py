@@ -60,6 +60,12 @@ def get_color_names():
     return list(CHART_COLORS.keys())
 
 
+def format_column_name(column_name):
+    """Format a column name for display on a chart."""
+
+    return str(column_name).replace("_", " ")
+
+
 def is_identifier_column(column, confirmed_types=None):
     """Determine whether a column represents an identifier."""
 
@@ -448,8 +454,8 @@ def get_recommendation_reason(
 
         if x_column and y_column:
             return (
-                f"Best fit for comparing {y_column} "
-                f"across {x_column}."
+                f"Best fit for comparing {format_column_name(y_column)} "
+                f"across {format_column_name(x_column)}."
             )
 
         return (
@@ -461,8 +467,9 @@ def get_recommendation_reason(
 
         if x_column and y_column:
             return (
-                f"Best fit for showing how {y_column} "
-                f"changes across {x_column}."
+                f"Best fit for showing how "
+                f"{format_column_name(y_column)} changes across "
+                f"{format_column_name(x_column)}."
             )
 
         return (
@@ -475,7 +482,8 @@ def get_recommendation_reason(
         if x_column and y_column:
             return (
                 f"Best fit for comparing the relationship "
-                f"between {x_column} and {y_column}."
+                f"between {format_column_name(x_column)} and "
+                f"{format_column_name(y_column)}."
             )
 
         return (
@@ -487,7 +495,7 @@ def get_recommendation_reason(
         if x_column:
             return (
                 f"Best fit for showing the distribution "
-                f"of {x_column}."
+                f"of {format_column_name(x_column)}."
             )
 
         return (
@@ -500,7 +508,8 @@ def get_recommendation_reason(
         if category_column:
             return (
                 f"Best fit for showing the proportion "
-                f"of records in each {category_column} category."
+                f"of records in each "
+                f"{format_column_name(category_column)} category."
             )
 
         return (
@@ -512,7 +521,8 @@ def get_recommendation_reason(
         if y_column:
             return (
                 f"Best fit for showing the spread "
-                f"and distribution of {y_column}."
+                f"and distribution of "
+                f"{format_column_name(y_column)}."
             )
 
         return (
@@ -715,85 +725,103 @@ def get_default_titles(
     x_title = ""
     y_title = ""
 
+    display_x = (
+        format_column_name(x_column)
+        if x_column
+        else ""
+    )
+
+    display_y = (
+        format_column_name(y_column)
+        if y_column
+        else ""
+    )
+
+    display_category = (
+        format_column_name(category_column)
+        if category_column
+        else ""
+    )
+
     if chart_type == "Bar Chart":
 
         if x_column and y_column:
             chart_title = (
-                f"{y_column} by {x_column}"
+                f"{display_y} by {display_x}"
             )
 
-            x_title = str(x_column)
-            y_title = str(y_column)
+            x_title = display_x
+            y_title = display_y
 
         elif y_column:
-            chart_title = str(y_column)
+            chart_title = display_y
             x_title = "Record"
-            y_title = str(y_column)
+            y_title = display_y
 
     elif chart_type == "Line Chart":
 
         if x_column and y_column:
             chart_title = (
-                f"{y_column} by {x_column}"
+                f"{display_y} by {display_x}"
             )
 
-            x_title = str(x_column)
-            y_title = str(y_column)
+            x_title = display_x
+            y_title = display_y
 
         elif y_column:
-            chart_title = str(y_column)
+            chart_title = display_y
             x_title = "Record"
-            y_title = str(y_column)
+            y_title = display_y
 
     elif chart_type == "Scatter Plot":
 
         if x_column and y_column:
             chart_title = (
-                f"{y_column} vs {x_column}"
+                f"{display_y} vs {display_x}"
             )
 
-            x_title = str(x_column)
-            y_title = str(y_column)
+            x_title = display_x
+            y_title = display_y
 
         elif y_column:
-            chart_title = str(y_column)
+            chart_title = display_y
             x_title = "Record"
-            y_title = str(y_column)
+            y_title = display_y
 
     elif chart_type == "Histogram":
 
         if x_column:
             chart_title = (
-                f"Distribution of {x_column}"
+                f"Distribution of {display_x}"
             )
 
-            x_title = str(x_column)
+            x_title = display_x
             y_title = "Frequency"
 
     elif chart_type == "Pie Chart":
 
         if category_column:
             chart_title = (
-                f"Distribution of {category_column}"
+                f"Distribution of {display_category}"
             )
 
     elif chart_type == "Box Plot":
 
         if x_column and y_column:
             chart_title = (
-                f"{y_column} Distribution by {x_column}"
+                f"{display_y} Distribution by {display_x}"
             )
 
-            x_title = str(x_column)
-            y_title = str(y_column)
+            x_title = display_x
+            y_title = display_y
 
         elif y_column:
             chart_title = (
-                f"Distribution of {y_column}"
+                f"Distribution of {display_y}"
             )
 
-            x_title = str(y_column)
-            y_title = str(y_column)
+            x_title = display_y
+            y_title = display_y
 
     return chart_title, x_title, y_title
 
@@ -1340,7 +1368,9 @@ def _create_box_plot(
 
         box_plot = axis.boxplot(
             [df[y_column].dropna()],
-            tick_labels=[str(y_column)],
+            tick_labels=[
+                format_column_name(y_column)
+            ],
             patch_artist=True
         )
 

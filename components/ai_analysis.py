@@ -25,6 +25,7 @@ class AnalysisError(Exception):
 # Supported operations
 
 class OperationType(str, Enum):
+    show_all = "show_all"
     sort = "sort"
     filter = "filter"
     select_columns = "select_columns"
@@ -168,6 +169,52 @@ def get_dataset_information(df):
 
     return column_information
 
+def is_no_change_request(analysis_request):
+    """
+    Determine whether the user is asking to return
+    the entire dataset without making any changes.
+    """
+
+    request = (
+        analysis_request
+        .strip()
+        .lower()
+        .rstrip(".!?")
+    )
+
+    no_change_requests = {
+        "show all rows and columns",
+        "show all rows and all columns",
+        "show the entire dataset",
+        "show entire dataset",
+        "show the full dataset",
+        "show full dataset",
+        "show all data",
+        "show all the data",
+        "show everything",
+        "display all rows and columns",
+        "display all rows and all columns",
+        "display the entire dataset",
+        "display entire dataset",
+        "display the full dataset",
+        "display full dataset",
+        "display all data",
+        "display all the data",
+        "return all rows and columns",
+        "return all rows and all columns",
+        "return the entire dataset",
+        "return entire dataset",
+        "return the full dataset",
+        "return full dataset",
+        "keep all rows and columns",
+        "keep all rows and all columns",
+        "keep the entire dataset",
+        "keep entire dataset",
+        "keep the full dataset",
+        "keep full dataset"
+    }
+
+    return request in no_change_requests
 
 # AI interpretation
 
@@ -204,7 +251,23 @@ would reasonably expect.
 
 Supported operations:
 
-1. sort
+1. show_all
+
+Return all rows and all columns without changing the dataset.
+
+No additional fields are required.
+
+Use this when the user is asking to view or return the entire dataset
+without filtering, sorting, calculating, or otherwise changing it.
+
+Examples:
+"show all rows and columns"
+"show the entire dataset"
+"display all data"
+"show everything"
+"return the full dataset"
+
+2. sort
 
 Sort the rows by a column.
 
@@ -217,7 +280,7 @@ Examples:
 "order by age descending"
 "show youngest employees first"
 
-2. filter
+3. filter
 
 Keep rows matching a condition.
 
@@ -240,21 +303,26 @@ Supported filter operators:
 - is_missing
 - is_not_missing
 
-3. select_columns
+4. select_columns
 
 Keep only specified columns.
 
 Use:
 - columns
 
-4. drop_columns
+Examples:
+"show only Name and Salary"
+"display Department, Salary, and Age"
+"keep only Name and Hire_Date"
+
+5. drop_columns
 
 Remove specified columns.
 
 Use:
 - columns
 
-5. rename_column
+6. rename_column
 
 Rename one column.
 
@@ -262,7 +330,7 @@ Use:
 - column
 - new_name
 
-6. aggregate
+7. aggregate
 
 Calculate one overall statistic.
 
@@ -280,7 +348,7 @@ Supported aggregations:
 - std
 - variance
 
-7. group_aggregate
+8. group_aggregate
 
 Group rows and calculate a statistic.
 
@@ -292,7 +360,7 @@ Use:
 Example:
 "average salary for each department"
 
-8. remove_duplicates
+9. remove_duplicates
 
 Remove duplicate rows.
 
@@ -301,14 +369,14 @@ Optionally use:
 
 If columns are provided, duplicates are determined using those columns.
 
-9. drop_missing
+10. drop_missing
 
 Remove rows containing missing values.
 
 Optionally use:
 - columns
 
-10. fill_missing
+11. fill_missing
 
 Replace missing values in one column.
 
@@ -316,7 +384,7 @@ Use:
 - column
 - fill_value
 
-11. replace_value
+12. replace_value
 
 Replace one value with another in a column.
 
@@ -325,7 +393,7 @@ Use:
 - old_value
 - new_value
 
-12. calculated_column
+13. calculated_column
 
 Create a new numeric column using existing numeric columns.
 
@@ -354,17 +422,21 @@ For percentage:
 left_column is treated as the numerator and right_column as the
 denominator, and the result is multiplied by 100.
 
-13. limit_rows
+14. limit_rows
 
 Keep only the first requested number of rows.
 
 Use:
 - row_count
 
-This is useful with sorting for requests such as:
+Examples:
+"show the first 10 rows"
+"show the first 5 records"
+
+This is also useful with sorting for requests such as:
 "show the top 5 highest salaries"
 
-14. summary_statistics
+15. summary_statistics
 
 Generate descriptive statistics.
 
@@ -381,6 +453,28 @@ Important interpretation rules:
   is present.
 
 - Preserve the user's intended order when it matters.
+
+- Use show_all only when the user is asking for the complete dataset
+  without another transformation.
+
+- "show all rows and columns" means show_all.
+
+- "show the entire dataset" means show_all.
+
+- "display all data" means show_all.
+
+- "show everything" means show_all.
+
+- If the user asks for particular columns instead of all columns,
+  use select_columns rather than show_all.
+
+- "show only Name and Salary" means select_columns with those columns.
+
+- If the user asks for the first N rows without another transformation,
+  use limit_rows.
+
+- If the user asks for the first N rows and particular columns,
+  use select_columns and limit_rows.
 
 - "highest to lowest" means ascending = false.
 
@@ -498,6 +592,12 @@ def validate_numeric_column(column_name, df):
 
 
 # Individual operation execution
+
+def execute_show_all(df, operation):
+    """Return the complete dataset unchanged."""
+
+    return df.copy().reset_index(drop=True)
+
 
 def execute_sort(df, operation):
     validate_column(
@@ -976,7 +1076,13 @@ def execute_analysis_plan(df, plan):
 
     for operation in plan.operations:
 
-        if operation.operation == OperationType.sort:
+        if operation.operation == OperationType.show_all:
+            result = execute_show_all(
+                result,
+                operation
+            )
+
+        elif operation.operation == OperationType.sort:
             result = execute_sort(
                 result,
                 operation
@@ -1072,6 +1178,25 @@ def execute_analysis_plan(df, plan):
 # Main analysis function
 
 def analyze_dataset(analysis_request, df):
+    # Handle simple no-change requests locally
+    # without making an OpenAI API request
+    if is_no_change_request(analysis_request):
+
+        plan = AnalysisPlan(
+            operations=[
+                AnalysisOperation(
+                    operation=OperationType.show_all
+                )
+            ]
+        )
+
+        result = df.copy().reset_index(
+            drop=True
+        )
+
+        return result, plan
+
+    # All other requests are interpreted by the API
     plan = interpret_analysis_request(
         analysis_request,
         df

@@ -80,6 +80,31 @@ def help_button(title, instructions):
             border-color: #0099E6 !important;
             box-shadow: none !important;
         }
+
+        /* Help popup */
+        div[data-baseweb="popover"] {
+            width: min(500px, 50vw) !important;
+            max-width: 50vw !important;
+        }
+
+        div[data-baseweb="popover"] > div {
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+
+        /* Keep help text together as a normal paragraph */
+        div[data-baseweb="popover"] p {
+            line-height: 1.6 !important;
+        }
+
+        /* On smaller screens, allow the help popup to use
+           more of the available screen width */
+        @media (max-width: 900px) {
+            div[data-baseweb="popover"] {
+                width: 90vw !important;
+                max-width: 90vw !important;
+            }
+        }
         </style>
         """,
         unsafe_allow_html=True

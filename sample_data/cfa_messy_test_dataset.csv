@@ -1,0 +1,13 @@
+Employee_ID,Name,Department,Salary,Performance_Score,Hire_Date,Age
+E001,Alice Johnson,Sales,"$72,500.00",92%,2026-07-29,38
+E002,Brian Smith,IT,81000,88.5,7/15/2025,41
+E003,Carla Davis,Finance,"65,250.50",95%,"March 4, 2024",
+E004,Daniel Lee,IT,"$76,000",,03-18-2023,29
+E005,Emily Brown,Sales, 69000 ,84%,"Nov 9, 2022",35
+E006,Frank Wilson,,"$58,750.25",N/A,11/02/21,44
+E007,Grace Taylor,HR,"61,500",90 %,2020/06/17,32
+E008,Henry Clark,Finance,,87%,"June 5, 2019",39
+E009,Isabella Moore,IT,"$83,200.00",93.5%,8-14-2018,NA
+E010,Jack Martin,HR,59000.00,-,2017-12-01,27
+E011,Karen White,Sales,null,89%,04/22/2016,36
+E012,Liam Harris,Finance,"$74,300",91%,"September 30, 2015",42

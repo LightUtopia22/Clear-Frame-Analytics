@@ -1,4 +1,5 @@
 import streamlit as st
+
 from components.help_button import help_button
 from components.logo import show_logo
 from components.file_processing import (
@@ -9,6 +10,7 @@ from components.data_detection import detect_dataset_types
 from components.data_type_confirmation import (
     show_data_type_confirmation
 )
+from components.data_cleaning import clean_dataset
 
 
 def show_home_page():
@@ -17,9 +19,8 @@ def show_home_page():
 
     help_button(
         "Home Page Help",
-        """
-        Upload a CSV or Excel dataset using the upload button.
-        """
+        "Upload a CSV or Excel dataset using the upload button. If 'Data Type Confirmation' appears, confirm the data type." 
+        " Your dataset will then be formatted and ready to analyze."
     )
 
     # Page Styling
@@ -344,9 +345,11 @@ def show_home_page():
                 try:
 
                     # Validate and process file
-                    df = process_uploaded_file(uploaded_file)
+                    df = process_uploaded_file(
+                        uploaded_file
+                    )
 
-                    # Store valid dataset
+                    # Store original dataset
                     st.session_state["dataset"] = df
 
                     # Store dataset name
@@ -371,6 +374,12 @@ def show_home_page():
                     st.session_state[
                         "type_confirmation_states"
                     ] = {}
+
+                    # Remove previous formatted dataset
+                    st.session_state.pop(
+                        "formatted_dataset",
+                        None
+                    )
 
                     # Clear previous error
                     st.session_state.pop(
@@ -410,6 +419,11 @@ def show_home_page():
 
                     st.session_state.pop(
                         "type_confirmation_states",
+                        None
+                    )
+
+                    st.session_state.pop(
+                        "formatted_dataset",
                         None
                     )
 
@@ -506,6 +520,7 @@ def show_home_page():
     # Valid Dataset
     if "dataset" in st.session_state:
 
+        # Original uploaded dataset
         df = st.session_state["dataset"]
 
         dataset_name = st.session_state.get(
@@ -570,6 +585,12 @@ def show_home_page():
                         None
                     )
 
+                    # Remove formatted dataset
+                    st.session_state.pop(
+                        "formatted_dataset",
+                        None
+                    )
+
                     # Remove dataset name
                     st.session_state.pop(
                         "dataset_name",
@@ -616,26 +637,66 @@ def show_home_page():
                 f"Uploaded: {dataset_name}"
             )
 
-        # Dataset Preview
-        st.subheader("Dataset Preview")
-
-        st.dataframe(
-            df,
-            use_container_width=True,
-            hide_index=True,
-            height=385
-        )
-
         # Get data type detection results
         detection_results = st.session_state.get(
             "data_type_detection_results",
             []
         )
 
-        # Data Type Confirmation
+        # Check whether all data types are confirmed
         types_confirmed = show_data_type_confirmation(
-            detection_results
+            detection_results,
+            show_interface=False
         )
+
+        # Data types still need confirmation
+        if not types_confirmed:
+
+            st.subheader(
+                "Original Dataset Preview"
+            )
+
+            st.dataframe(
+                df,
+                use_container_width=True,
+                hide_index=True,
+                height=385
+            )
+
+            # Show confirmation interface
+            types_confirmed = show_data_type_confirmation(
+                detection_results
+            )
+
+        # All data types are confirmed
+        if types_confirmed:
+
+            confirmed_data_types = st.session_state.get(
+                "confirmed_data_types",
+                {}
+            )
+
+            # Format the dataset once all types are known
+            formatted_df = clean_dataset(
+                df,
+                confirmed_data_types
+            )
+
+            # Store the formatted dataset
+            st.session_state[
+                "formatted_dataset"
+            ] = formatted_df
+
+            st.subheader(
+                "Formatted Dataset Preview"
+            )
+
+            st.dataframe(
+                formatted_df,
+                use_container_width=True,
+                hide_index=True,
+                height=385
+            )
 
         # To Analysis
         empty_column, button_column = st.columns(
