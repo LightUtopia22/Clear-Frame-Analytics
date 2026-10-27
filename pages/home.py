@@ -19,8 +19,10 @@ def show_home_page():
 
     help_button(
         "Home Page Help",
-        "Upload a CSV or Excel dataset using the upload button. If 'Data Type Confirmation' appears, confirm the data type." 
-        " Your dataset will then be formatted and ready to analyze."
+        "Upload a CSV or Excel dataset using the upload button. If 'Data Type Confirmation' appears, confirm the data type. " 
+        "Your dataset will then be formatted to remove duplicate rows and standardize date, numeric, and missing values. "
+        "Your dataset will then ready to analyze.\n\n"
+        "Your formatted dataset is still your original dataset; it has not been analyzed."
     )
 
     # Page Styling

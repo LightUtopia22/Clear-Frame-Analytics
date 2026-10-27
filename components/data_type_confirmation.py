@@ -128,6 +128,23 @@ def show_data_type_confirmation(
         "for the following columns."
     )
 
+    # Column headers
+    (
+        column_header,
+        type_header,
+        yes_header,
+        no_header
+    ) = st.columns(
+        [3, 3, 1, 1],
+        vertical_alignment="center"
+    )
+
+    with column_header:
+        st.markdown("**Column**")
+
+    with type_header:
+        st.markdown("**Data Type**")
+
     for result in unresolved_columns:
 
         column_name = result["column"]
@@ -146,18 +163,26 @@ def show_data_type_confirmation(
         # Initial assumed type confirmation
         if current_state == "confirm_assumption":
 
-            label_column, yes_column, no_column = (
-                st.columns(
-                    [6, 1, 1],
-                    vertical_alignment="center"
-                )
+            (
+                name_column,
+                type_column,
+                yes_column,
+                no_column
+            ) = st.columns(
+                [3, 3, 1, 1],
+                vertical_alignment="center"
             )
 
-            with label_column:
+            with name_column:
 
                 st.markdown(
-                    f"**{column_name}:** "
-                    f"{detected_type}"
+                    f"{column_name}"
+                )
+
+            with type_column:
+
+                st.markdown(
+                    detected_type
                 )
 
             with yes_column:
@@ -206,21 +231,35 @@ def show_data_type_confirmation(
         # User rejected the assumed type
         elif current_state == "select_type":
 
-            st.markdown(
-                f"**{column_name}:** "
-                f"{detected_type}"
+            (
+                name_column,
+                type_column,
+                yes_column,
+                no_column
+            ) = st.columns(
+                [3, 3, 1, 1],
+                vertical_alignment="center"
             )
 
-            corrected_type = st.selectbox(
-                "Select the correct data type",
-                [
-                    "Select a data type"
-                ] + DATA_TYPES,
-                key=(
-                    f"type_dropdown_"
-                    f"{column_name}"
+            with name_column:
+
+                st.markdown(
+                    f"**{column_name}**"
                 )
-            )
+
+            with type_column:
+
+                corrected_type = st.selectbox(
+                    "Select the correct data type",
+                    [
+                        "Select a data type"
+                    ] + DATA_TYPES,
+                    key=(
+                        f"type_dropdown_"
+                        f"{column_name}"
+                    ),
+                    label_visibility="collapsed"
+                )
 
             if (
                 corrected_type
@@ -248,17 +287,27 @@ def show_data_type_confirmation(
                 "selected_type"
             ]
 
-            st.markdown(
-                f"**Confirm {column_name} "
-                f"as {selected_type}?**"
+            (
+                name_column,
+                type_column,
+                yes_column,
+                no_column
+            ) = st.columns(
+                [3, 3, 1, 1],
+                vertical_alignment="center"
             )
 
-            yes_column, no_column, empty_column = (
-                st.columns(
-                    [1, 1, 6],
-                    vertical_alignment="center"
+            with name_column:
+
+                st.markdown(
+                    f"**{column_name}**"
                 )
-            )
+
+            with type_column:
+
+                st.markdown(
+                    selected_type
+                )
 
             with yes_column:
 

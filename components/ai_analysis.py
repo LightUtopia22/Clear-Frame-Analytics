@@ -211,7 +211,12 @@ def is_no_change_request(analysis_request):
         "keep the entire dataset",
         "keep entire dataset",
         "keep the full dataset",
-        "keep full dataset"
+        "keep full dataset",
+        "make no changes",
+        "no changes",
+        "do not make any changes",
+        "don't make any changes",
+        "keep the dataset as is"
     }
 
     return request in no_change_requests
@@ -1178,7 +1183,7 @@ def execute_analysis_plan(df, plan):
 # Main analysis function
 
 def analyze_dataset(analysis_request, df):
-    # Handle simple no-change requests locally
+    # Handle simple no change requests locally
     # without making an OpenAI API request
     if is_no_change_request(analysis_request):
 

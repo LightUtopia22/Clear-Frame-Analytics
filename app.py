@@ -17,7 +17,17 @@ st.set_page_config(
 st.markdown(
     """
     <style>
+    
+    /* Main application background */
+    [data-testid="stAppViewContainer"] {
+        background-color: #F5F5F5;
+    }
 
+    /* Main content area */
+    [data-testid="stMain"] {
+        background-color: #F5F5F5;
+    }
+    
     [data-testid="stSidebar"] {
         display: none;
     }
