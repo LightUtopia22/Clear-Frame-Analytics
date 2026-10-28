@@ -4,9 +4,15 @@ Visualization Page UI
 
 import streamlit as st
 import matplotlib.pyplot as plt
+import re
 
 from components.help_button import help_button
 from components.logo import show_logo
+
+from components.export import (
+    export_chart,
+    ExportError
+)
 
 from components.visualization import (
     CHART_COLORS,
@@ -24,6 +30,11 @@ from components.visualization import (
 def show_visualization_page():
 
     show_logo()
+
+    # Export Component Code
+    if "show_export_options" not in st.session_state:
+        st.session_state["show_export_options"] = False
+    # End of Export Component Code
 
     help_button(
         "Visualization Help",
@@ -617,8 +628,9 @@ def show_visualization_page():
         unsafe_allow_html=True
     )
 
+    
     # Center Export button
-    export_left, export_center, export_right = st.columns(
+    _, export_center, _ = st.columns(
         [4, 1.5, 4]
     )
 
@@ -629,6 +641,87 @@ def show_visualization_page():
             key="export_button",
             use_container_width=True
         ):
+
+            st.session_state["show_export_options"] = (
+                not st.session_state.get(
+                    "show_export_options", False
+                )
+            )
+
+    # Export options
+    if st.session_state.get("show_export_options", False):
+
+        st.subheader("Export Visualization")
+
+        # Select file format
+        export_format = st.selectbox(
+            "Select Export Format",
+            ["PDF", "PNG"],
+            key="export_format"
+        )
+
+        # User enters filename BEFORE downloading
+        custom_filename = st.text_input(
+            "Enter File Name",
+            value="CFA_Visualization",
+            placeholder="Enter a filename",
+            key="custom_export_filename"
+        )
+
+        # Remove unsupported filename characters
+        import re
+
+        safe_filename = re.sub(
+            r'[<>:"/\\|?*\x00-\x1f]',
+            "_",
+            custom_filename
+        ).strip().rstrip(".")
+
+        # Remove an extension if the user typed one
+        if safe_filename.lower().endswith((".pdf", ".png")):
+            safe_filename = safe_filename.rsplit(".", 1)[0]
+
+        if not safe_filename:
+
+            st.warning(
+                "Please enter a filename before downloading."
+            )
+
+        else:
+
+            # Use the filename entered by the user
+            file_extension = export_format.lower()
+
+            final_filename = (
+                f"{safe_filename}.{file_extension}"
+            )
+
+            if export_format == "PDF":
+                mime_type = "application/pdf"
+            else:
+                mime_type = "image/png"
+
+            try:
+
+                exported_file = export_chart(
+                    figure,
+                    export_format
+                )
+
+                # Download with the CUSTOM filename
+                st.download_button(
+                    label=f"Download {export_format}",
+                    data=exported_file,
+                    file_name=final_filename,
+                    mime=mime_type,
+                    key="download_visualization",
+                    use_container_width=False
+                )
+
+            except ExportError as error:
+
+                st.error(str(error))
+
 
             # Export functionality will be added later
             pass
