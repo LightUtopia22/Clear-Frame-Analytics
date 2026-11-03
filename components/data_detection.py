@@ -1,3 +1,4 @@
+
 '''
 Columnn Type Detection
 Confidence Scores
@@ -41,6 +42,34 @@ BOOLEAN_VALUES = {
     "n",
     "t",
     "f"
+}
+
+
+PERSON_NAME_HINTS = {
+    "name",
+    "fullname",
+    "firstname",
+    "lastname",
+    "middlename",
+    "employeename",
+    "customername",
+    "studentname",
+    "patientname",
+    "personname"
+}
+
+
+CATEGORICAL_NAME_HINTS = {
+    "department",
+    "division",
+    "category",
+    "status",
+    "type",
+    "group",
+    "team",
+    "region",
+    "location",
+    "role"
 }
 
 
@@ -379,52 +408,55 @@ def detect_identifier(
     normalized_name
 ):
     """
-    Evaluate whether a column is likely
-    to contain identifiers.
+    Evaluate whether a column contains identifiers.
+    Person-name columns are candidates, not guaranteed keys.
     """
 
     if len(values) == 0:
         return 0.0, []
 
-    confidence = 0.0
-    reasons = []
-
     uniqueness = calculate_uniqueness(values)
-
+    reasons = []
     name_match = has_name_hint(
         normalized_name,
         IDENTIFIER_NAME_HINTS
     )
+    person_name_match = normalized_name in PERSON_NAME_HINTS
 
     if name_match:
-        confidence += 0.65
-        reasons.append(
-            "Column name suggests identifier data."
-        )
+        confidence = 0.65
+        reasons.append("Column name suggests identifier data.")
+        if uniqueness >= 0.95:
+            confidence += 0.30
+            reasons.append("Most values are unique.")
+    elif person_name_match:
+        # A person's name is a plausible row identifier, but
+        # not a guaranteed unique or stable primary key.
+        confidence = 0.55
+        reasons.append("Column name suggests a person name.")
+        if uniqueness >= 0.95:
+            confidence = 0.92
+            reasons.append("Most names are unique.")
+        elif uniqueness >= 0.70:
+            confidence = 0.78
+            reasons.append("Many names are unique.")
+        else:
+            confidence = 0.55
+            reasons.append("Some names repeat.")
+    else:
+        confidence = 0.0
+        if uniqueness >= 0.95:
+            confidence = 0.30
+            reasons.append("Most values are unique.")
 
-    if uniqueness >= 0.95:
-        confidence += 0.30
-        reasons.append(
-            "Most values are unique."
-        )
-
-    string_values = values.astype(str)
-
-    leading_zero_ratio = (
-        string_values.str.match(r"^0\d+$").mean()
-    )
-
-    if leading_zero_ratio >= 0.50:
+    string_values = values.astype(str).str.strip()
+    leading_zero_ratio = string_values.str.match(r"^0\d+$").mean()
+    if leading_zero_ratio >= 0.50 and (name_match or not person_name_match):
         confidence += 0.10
-        reasons.append(
-            "Values commonly contain leading zeros."
-        )
+        reasons.append("Values commonly contain leading zeros.")
 
-    if not name_match:
-        confidence = min(
-            confidence,
-            0.80
-        )
+    if not name_match and not person_name_match:
+        confidence = min(confidence, 0.80)
 
     return min(confidence, 1.0), reasons
 
@@ -668,51 +700,49 @@ def detect_decimal(values):
     return confidence, reasons
 
 
-def detect_categorical(values):
+def detect_categorical(values, normalized_name=""):
     """Evaluate whether a column contains categorical data."""
 
     if len(values) == 0:
         return 0.0, []
 
+    # Repeated numbers, dates, and emails should not be
+    # interpreted as categories solely due to repetition.
+    non_text_ratio = calculate_match_ratio(
+        values,
+        lambda value: (
+            matches_integer(value)
+            or matches_decimal(value)
+            or matches_currency(value)
+            or matches_percentage(value)
+            or matches_date(value)
+            or matches_email(value)
+        )
+    )
+    if non_text_ratio >= 0.80:
+        return 0.0, []
+
     unique_count = calculate_cardinality(values)
     uniqueness = calculate_uniqueness(values)
-
     reasons = []
 
-    if unique_count == 0:
-        return 0.0, reasons
-
     if unique_count <= 20 and uniqueness <= 0.50:
-
         confidence = 0.95
-
-        reasons.append(
-            "The column contains a small set of repeating values."
-        )
-
-        return confidence, reasons
-
-    if uniqueness <= 0.20:
-
+        reasons.append("The column contains a small set of repeating values.")
+    elif uniqueness <= 0.20:
         confidence = 0.97
-
-        reasons.append(
-            "Values repeat frequently, suggesting categories."
-        )
-
-        return confidence, reasons
-
-    if uniqueness <= 0.50:
-
+        reasons.append("Values repeat frequently, suggesting categories.")
+    elif uniqueness <= 0.50:
         confidence = 0.85
+        reasons.append("The column contains repeated values.")
+    else:
+        confidence = 0.0
 
-        reasons.append(
-            "The column contains repeated values."
-        )
+    if has_name_hint(normalized_name, CATEGORICAL_NAME_HINTS):
+        confidence = max(confidence, 0.92 if uniqueness < 0.95 else 0.78)
+        reasons.append("Column name suggests categorical data.")
 
-        return confidence, reasons
-
-    return 0.0, reasons
+    return confidence, reasons
 
 
 def detect_text(values):
@@ -869,8 +899,14 @@ def detect_column_type(series):
     }
 
     categorical_score, categorical_reasons = (
-        detect_categorical(values)
+        detect_categorical(values, normalized_name)
     )
+
+    # A person-name column should not become Categorical
+    # merely because some people share the same name.
+    if normalized_name in PERSON_NAME_HINTS:
+        categorical_score = 0.0
+        categorical_reasons = []
 
     candidates["Categorical"] = {
         "score": categorical_score,

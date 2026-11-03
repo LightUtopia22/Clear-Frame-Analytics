@@ -1,169 +1,61 @@
-'''
-Analysis Page UI
-'''
 
+"""
+Clear Frame Analytics - Analysis Page
+
+Accepts analysis requests, displays results, and
+allows users to inspect the generated analysis plan.
+"""
+
+import pandas as pd
 import streamlit as st
 
-from components.help_button import help_button
-from components.logo import show_logo
-from components.ai_analysis import analyze_dataset, AnalysisError
+from components.ai_analysis import (
+    analyze_dataset,
+    AnalysisError
+)
 
 
 def reset_visualization_state():
-    """
-    Reset visualization settings when a new
-    analysis result is generated.
-    """
-
     visualization_keys = [
-        "visualization_chart_type",
-        "visualization_color_map",
-        "visualization_chart_title",
-        "visualization_x_title",
-        "visualization_y_title",
-        "previous_chart_element",
-        "chart_type_selector",
-        "chart_element_selector",
-        "chart_color_selector",
-        "chart_title_input",
-        "x_axis_title_input",
-        "y_axis_title_input"
+        "visualization_complete",
+        "visualization_config",
+        "visualization_figure",
+        "visualization_chart",
+        "visualization_data",
+        "generated_chart",
+        "generated_figure",
+        "chart_type",
+        "chart_title",
+        "chart_x",
+        "chart_y",
+        "chart_color",
+        "chart_columns"
     ]
 
     for key in visualization_keys:
-
-        if key in st.session_state:
-            del st.session_state[key]
+        st.session_state.pop(key, None)
 
 
 def show_analysis_page():
 
-    show_logo()
+    st.title("Analysis")
 
-    help_button(
-        "Analysis Help",
-        "Enter your analysis request in the text box. "
-        "Your analyzed dataset will appear below, along with "
-        "your formatted dataset."
+    st.write(
+        "Enter an analysis request to analyze your "
+        "formatted dataset using AI-assisted operations."
     )
 
-    # Analysis page styling
-    st.markdown(
-        """
-        <style>
+    # Validate the formatted dataset.
+    df = st.session_state.get("formatted_dataset")
 
-        /* Make Analysis Request label larger */
-        [data-testid="stTextArea"] label p {
-            font-size: 20px;
-            font-weight: 600;
-        }
-
-        /* Back to Home button */
-        .st-key-to_home button {
-            width: 100px !important;
-            min-width: 100px !important;
-
-            background-color: #0099E6 !important;
-            color: white !important;
-
-            font-size: 16px !important;
-            font-weight: 600 !important;
-
-            padding: 8px 14px !important;
-
-            border: 2px solid #0099E6 !important;
-            border-radius: 8px !important;
-
-            box-shadow: none !important;
-        }
-
-        .st-key-to_home button p {
-            color: white !important;
-            font-weight: 600 !important;
-        }
-
-        .st-key-to_home button:hover {
-            background-color: #0088CC !important;
-            border-color: #0088CC !important;
-            color: white !important;
-        }
-
-        .st-key-to_home button:focus,
-        .st-key-to_home button:active {
-            color: white !important;
-            box-shadow: none !important;
-        }
-
-        /* To Visualization button */
-        .st-key-to_visualization {
-            display: flex;
-            justify-content: flex-end;
-            width: 100%;
-        }
-
-        .st-key-to_visualization button {
-            width: 150px !important;
-            min-width: 150px !important;
-
-            background-color: #0099E6 !important;
-            color: white !important;
-
-            font-size: 16px !important;
-            font-weight: 600 !important;
-
-            padding: 8px 14px !important;
-
-            border: 2px solid #0099E6 !important;
-            border-radius: 8px !important;
-
-            box-shadow: none !important;
-        }
-
-        .st-key-to_visualization button p {
-            color: white !important;
-            font-weight: 600 !important;
-        }
-
-        .st-key-to_visualization button:hover {
-            background-color: #0088CC !important;
-            border-color: #0088CC !important;
-            color: white !important;
-        }
-
-        .st-key-to_visualization button:focus,
-        .st-key-to_visualization button:active {
-            color: white !important;
-            box-shadow: none !important;
-        }
-
-        </style>
-        """,
-        unsafe_allow_html=True
-    )
-
-    # Add spacing below the logo
-    st.markdown(
-        "<div style='height: 100px;'></div>",
-        unsafe_allow_html=True
-    )
-
-    # Make sure a formatted dataset exists
-    if "formatted_dataset" not in st.session_state:
-
+    if not isinstance(df, pd.DataFrame):
         st.warning(
-            "Please upload and format a dataset on the Home Page"
+            "No formatted dataset is available. "
+            "Please complete the previous steps first."
         )
+        return
 
-        if st.button("< Home", key="to_home"):
-            st.session_state.page = "home"
-            st.rerun()
-
-        st.stop()
-
-    # Get the formatted dataset from session state
-    df = st.session_state["formatted_dataset"]
-
-    # Initial analysis state
+    # Initialize analysis state.
     if "analysis_complete" not in st.session_state:
         st.session_state["analysis_complete"] = False
 
@@ -173,183 +65,151 @@ def show_analysis_page():
     if "analysis_plan" not in st.session_state:
         st.session_state["analysis_plan"] = None
 
-    # Analysis Request Box
+    # Analysis request input.
+    st.subheader("Enter your analysis request here")
+
     analysis_request = st.text_area(
-        "Enter your analysis request here",
+        "Describe the analysis you want to perform:",
+        height=160,
         placeholder=(
-            "Example: Show the average salary for each department "
-            "and sort the results from highest to lowest."
+            "Example: Show me the sales of each person "
+            "who works in the electronics department."
         ),
-        height=170
+        key="analysis_request_input",
+        label_visibility="collapsed"
     )
 
-    # Analyze Button
-    analyze_space, analyze_column = st.columns(
-        [18, 1]
+    analyze_button = st.button(
+        "Analyze",
+        type="primary"
     )
 
-    with analyze_column:
-
-        analyze_button = st.button(
-            "Analyze"
-        )
-
-    # When Analyze button is clicked
+    # Execute analysis.
     if analyze_button:
 
-        if analysis_request.strip():
+        st.session_state["analysis_complete"] = False
+        st.session_state["analyzed_dataset"] = None
+        st.session_state["analysis_plan"] = None
+        st.session_state.pop(
+            "debug_analysis_plan", None
+        )
 
+        if not analysis_request.strip():
+            st.warning(
+                "Please enter an analysis request."
+            )
+
+        else:
             try:
-
                 with st.spinner(
-                    "Analyzing dataset..."
+                    "Analyzing your dataset..."
                 ):
-
                     analyzed_df, plan = analyze_dataset(
                         analysis_request,
                         df
                     )
 
-                # Save the analyzed dataset
-                st.session_state[
-                    "analyzed_dataset"
-                ] = analyzed_df
-
-                # Save the structured analysis plan
-                st.session_state[
-                    "analysis_plan"
-                ] = plan.model_dump(
-                    mode="json"
+                st.session_state["analyzed_dataset"] = (
+                    analyzed_df
                 )
 
-                # Reset old visualization settings
+                st.session_state["analysis_plan"] = (
+                    plan.model_dump(mode="json")
+                )
+
+                st.session_state["analysis_complete"] = True
+
                 reset_visualization_state()
 
-                # Analysis completed successfully
-                st.session_state[
-                    "analysis_complete"
-                ] = True
+                if analyzed_df.empty:
+                    st.warning(
+                        "The analysis completed, but no "
+                        "records matched the requested "
+                        "conditions. Check the filter "
+                        "values or try rewording your request."
+                    )
+                else:
+                    st.success(
+                        "Analysis completed successfully."
+                    )
 
             except AnalysisError as error:
-
-                st.session_state[
-                    "analysis_complete"
-                ] = False
-
-                st.session_state[
-                    "analyzed_dataset"
-                ] = None
-
-                st.session_state[
-                    "analysis_plan"
-                ] = None
-
-                st.error(
-                    str(error)
-                )
+                st.error(str(error))
 
             except Exception as error:
-
-                st.session_state[
-                    "analysis_complete"
-                ] = False
-
-                st.session_state[
-                    "analyzed_dataset"
-                ] = None
-
-                st.session_state[
-                    "analysis_plan"
-                ] = None
-
                 st.error(
-                    "An unexpected error occurred "
-                    f"during analysis: {error}"
+                    "An unexpected error occurred while "
+                    "performing the analysis."
+                )
+                print(
+                    f"Unexpected analysis error: {error}"
                 )
 
-        else:
-
-            st.warning(
-                "Please enter an analysis request."
-            )
-
-    # Analysis results
-    if st.session_state["analysis_complete"]:
-
-        analyzed_df = st.session_state[
-            "analyzed_dataset"
-        ]
-
-        # Analyzed dataset preview
-        st.subheader(
-            "Analyzed Dataset Preview"
-        )
-
-        st.dataframe(
-            analyzed_df,
-            use_container_width=True,
-            hide_index=True,
-            height=385
-        )
-
-        # Formatted dataset preview
-        st.subheader(
-            "Formatted Dataset Preview"
-        )
-
-        st.dataframe(
-            df,
-            use_container_width=True,
-            hide_index=True,
-            height=385
-        )
-
-    # Bottom navigation
-    home_column, middle_space, visualization_column = (
-        st.columns(
-            [1, 7, 0.79]
-        )
+    # Display the generated analysis plan.
+    debug_plan = st.session_state.get(
+        "debug_analysis_plan"
     )
 
-    # Back to Home button
-    with home_column:
-
-        if st.button(
-            "< Home",
-            key="to_home"
+    if debug_plan is not None:
+        with st.expander(
+            "Generated Analysis Plan",
+            expanded=False
         ):
+            st.write(
+                "These operations were generated from "
+                "your analysis request and executed "
+                "in the order shown."
+            )
 
-            st.session_state.page = "home"
+            st.json(debug_plan)
 
-            # Reset analysis when returning home
-            st.session_state[
-                "analysis_complete"
-            ] = False
+    # Display analysis results.
+    if st.session_state.get("analysis_complete"):
 
-            st.session_state[
-                "analyzed_dataset"
-            ] = None
+        analyzed_df = st.session_state.get(
+            "analyzed_dataset"
+        )
 
-            st.session_state[
-                "analysis_plan"
-            ] = None
+        if isinstance(analyzed_df, pd.DataFrame):
 
-            reset_visualization_state()
+            st.subheader("Analyzed Dataset Preview")
 
-            st.rerun()
-
-    # To Visualization button
-    if st.session_state["analysis_complete"]:
-
-        with visualization_column:
-
-            if st.button(
-                "To Visualization >",
-                key="to_visualization"
-            ):
-
-                st.session_state.page = (
-                    "visualization"
+            if analyzed_df.empty:
+                st.info(
+                    "No records matched the analysis request."
+                )
+            else:
+                st.dataframe(
+                    analyzed_df,
+                    use_container_width=True,
+                    hide_index=True
                 )
 
-                st.rerun()
+            st.caption(
+                f"Rows: {len(analyzed_df)} | "
+                f"Columns: {len(analyzed_df.columns)}"
+            )
+
+            st.subheader("Formatted Dataset Preview")
+
+            st.dataframe(
+                df,
+                use_container_width=True
+            )
+
+            st.caption(
+                f"Rows: {len(df)} | "
+                f"Columns: {len(df.columns)}"
+            )
+
+            st.divider()
+
+            if not analyzed_df.empty:
+                if st.button(
+                    "Continue to Visualization",
+                    type="primary"
+                ):
+                    st.session_state["current_page"] = (
+                        "Visualization"
+                    )
+                    st.rerun()
