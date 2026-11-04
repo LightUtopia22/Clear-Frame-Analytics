@@ -1,0 +1,16 @@
+Employee_ID,Name,Department,Salary,Performance_Score,Hire_Date,Age,Office_Code,Project_Status,Bonus,Shift,Employee_Notes
+E001,Alice Johnson,Sales,"$72,500.00",92%,2026-07-29,38,HOU01,Active,"$2,500",Day,Excellent communication
+E002,Brian Smith,IT,81000,88.5,7/15/2025,41,DAL02,Active,3000,Night,Strong technical skills
+E003,Carla Davis,Finance,"65,250.50",95%,March 4 2024,,HOU01,Pending,"$1,750",Day,Needs additional training
+E004,Daniel Lee,IT,"$76,000",,03-18-2023,29,AUS03,Active,2500,Evening,Works well with team
+E005,Emily Brown,Sales,69000,84%,Nov 9 2022,35,DAL02,Inactive,"$1,200",Day,
+E006,Frank Wilson,,"$58,750.25",,11/02/21,44,HOU01,Pending,1500,Night,Recently transferred
+E007,Grace Taylor,HR,"61,500",90%,2020/06/17,32,AUS03,Active,"$2,000",Day,Excellent leadership
+E008,Henry Clark,Finance,,87%,June 5 2019,39,DAL02,Inactive,0,Evening,On extended leave
+E009,Isabella Moore,IT,"$83,200.00",93.5%,8-14-2018,,HOU01,Active,"$3,500",Night,Highly experienced
+E010,Jack Martin,HR,59000.00,-,2017-12-01,27,AUS03,Pending,1000,Day,New department assignment
+E011,Karen White,Sales,"$70,250",89%,2025-02-12,36,HOU01,Active,,Evening,Consistent performance
+E012,Liam Harris,IT,invalid,91%,04/22/2024,30,DAL02,Active,"$2,750",Night,Salary needs verification
+E013,Mia Thompson,Finance,"$68,400",N/A,2023-08-09,33,AUS03,Pending,1800,Day,
+E014,Noah Garcia,HR,64000,86.5,2022-11-30,forty,HOU01,Inactive,"$1,500",Evening,Age entered incorrectly
+E015,Olivia Martinez,Sales,"$74,800",94%,01/17/2021,34,DAL02,Active,3200,Day,Top performer
