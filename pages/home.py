@@ -1,3 +1,4 @@
+
 import streamlit as st
 
 from components.help_button import help_button
@@ -11,6 +12,20 @@ from components.data_type_confirmation import (
     show_data_type_confirmation
 )
 from components.data_cleaning import clean_dataset
+from components.data_review import (
+    show_missing_data_review,
+    apply_review_corrections
+)
+
+
+def reset_review_state():
+    """Clear review decisions when a dataset changes."""
+    st.session_state.pop("data_review_complete", None)
+    st.session_state.pop("data_review_corrections", None)
+
+    for key in list(st.session_state):
+        if key.startswith(("review_answer_", "review_value_")):
+            st.session_state.pop(key, None)
 
 
 def show_home_page():
@@ -19,10 +34,15 @@ def show_home_page():
 
     help_button(
         "Home Page Help",
-        "Upload a CSV or Excel dataset using the upload button. If 'Data Type Confirmation' appears, confirm the data type. " 
-        "Your dataset will then be formatted to remove duplicate rows and standardize date, numeric, and missing values. "
-        "Your dataset will then ready to analyze.\n\n"
-        "Your formatted dataset is still your original dataset; it has not been analyzed."
+        "Upload a CSV or Excel dataset using the upload button. "
+        "If Data Type Confirmation appears, confirm the data type. "
+        "CFA automatically corrects recognizable values, then asks "
+        "about missing or unrecognizable data. "
+        "Your dataset will then be formatted to standardize date, "
+        "numeric, and missing values. "
+        "Your dataset will then be ready to analyze.\n\n"
+        "Your formatted dataset is still your original dataset; "
+        "it has not been analyzed."
     )
 
     # Page Styling
@@ -85,6 +105,7 @@ def show_home_page():
         [data-testid="stFileUploaderDropzoneInstructions"] > div {
             width: 100%;
             text-align: center;
+            margin: 0;
         }
 
         [data-testid="stFileUploaderDropzoneInstructions"] small {
@@ -93,13 +114,11 @@ def show_home_page():
             text-align: center;
         }
 
-        /* CUSTOM FILE DISPLAY */
+        /* Custom file display */
         .st-key-file_display {
             width: 350px;
-
             margin-left: auto;
             margin-right: auto;
-
             margin-top: 5px;
             margin-bottom: 0px;
         }
@@ -108,7 +127,6 @@ def show_home_page():
             display: flex;
             align-items: center;
             gap: 10px;
-
             min-height: 46px;
         }
 
@@ -117,17 +135,12 @@ def show_home_page():
             display: flex;
             align-items: center;
             justify-content: center;
-
             width: 36px;
             height: 36px;
-
             flex-shrink: 0;
-
             background-color: #292B36;
             color: white;
-
             border-radius: 6px;
-
             font-size: 20px;
         }
 
@@ -139,11 +152,9 @@ def show_home_page():
         /* File name */
         .file-name {
             max-width: 235px;
-
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
-
             font-size: 14px;
             font-weight: 500;
         }
@@ -151,33 +162,24 @@ def show_home_page():
         /* File size/current dataset */
         .file-status {
             margin-top: 2px;
-
             color: #777777;
-
             font-size: 12px;
         }
 
-        /* REMOVE FILE BUTTON */
+        /* Remove file buttons */
         .st-key-remove_selected_file button,
         .st-key-remove_dataset button {
-
             width: 36px !important;
             min-width: 36px !important;
-
             height: 36px !important;
             min-height: 36px !important;
-
             padding: 0 !important;
-
             background-color: white !important;
             color: #777777 !important;
-
             border: 1px solid #D0D0D0 !important;
             border-radius: 50% !important;
-
             font-size: 17px !important;
             font-weight: 500 !important;
-
             box-shadow: none !important;
         }
 
@@ -185,19 +187,14 @@ def show_home_page():
         .st-key-remove_dataset button p {
             margin: 0 !important;
             padding: 0 !important;
-
             color: #777777 !important;
-
             line-height: 1 !important;
         }
 
         .st-key-remove_selected_file button:hover,
         .st-key-remove_dataset button:hover {
-
             background-color: #F5FBFF !important;
-
             border-color: #0099E6 !important;
-
             color: #0099E6 !important;
         }
 
@@ -213,13 +210,11 @@ def show_home_page():
             box-shadow: none !important;
         }
 
-        /* INVALID FILE ERROR */
+        /* Invalid file error */
         .st-key-file_error {
             width: 350px;
-
             margin-left: auto;
             margin-right: auto;
-
             margin-top: 4px;
             margin-bottom: 20px;
         }
@@ -232,13 +227,11 @@ def show_home_page():
             font-size: 14px;
         }
 
-        /* UPLOAD SUCCESS */
+        /* Upload success */
         .st-key-upload_success {
             width: 300px;
-
             margin-left: auto;
             margin-right: auto;
-
             margin-top: 5px;
             margin-bottom: 60px;
         }
@@ -251,23 +244,17 @@ def show_home_page():
             font-size: 14px;
         }
 
-        /* TO ANALYSIS BUTTON */
+        /* To Analysis button */
         .st-key-to_analysis button {
-
             width: 130px !important;
             min-width: 130px !important;
-
             padding: 8px 14px !important;
-
             background-color: #0099E6 !important;
             color: white !important;
-
             border: 2px solid #0099E6 !important;
             border-radius: 8px !important;
-
             font-size: 16px !important;
             font-weight: 600 !important;
-
             box-shadow: none !important;
         }
 
@@ -377,6 +364,9 @@ def show_home_page():
                         "type_confirmation_states"
                     ] = {}
 
+                    # Reset review state
+                    reset_review_state()
+
                     # Remove previous formatted dataset
                     st.session_state.pop(
                         "formatted_dataset",
@@ -390,7 +380,9 @@ def show_home_page():
                     )
 
                     # Reset analysis
-                    st.session_state["analysis_complete"] = False
+                    st.session_state[
+                        "analysis_complete"
+                    ] = False
 
                     # Refresh
                     st.rerun()
@@ -429,11 +421,17 @@ def show_home_page():
                         None
                     )
 
+                    reset_review_state()
+
                     # Store error
-                    st.session_state["file_error"] = str(error)
+                    st.session_state["file_error"] = str(
+                        error
+                    )
 
                     # Reset analysis
-                    st.session_state["analysis_complete"] = False
+                    st.session_state[
+                        "analysis_complete"
+                    ] = False
 
                     # Refresh
                     st.rerun()
@@ -441,7 +439,9 @@ def show_home_page():
         # Invalid File Display
         else:
 
-            file_name = st.session_state["selected_file_name"]
+            file_name = st.session_state[
+                "selected_file_name"
+            ]
 
             file_size = st.session_state.get(
                 "selected_file_size",
@@ -593,6 +593,9 @@ def show_home_page():
                         None
                     )
 
+                    # Reset review decisions
+                    reset_review_state()
+
                     # Remove dataset name
                     st.session_state.pop(
                         "dataset_name",
@@ -651,6 +654,9 @@ def show_home_page():
             show_interface=False
         )
 
+        # Initialize review status before checking conditions
+        review_complete = False
+
         # Data types still need confirmation
         if not types_confirmed:
 
@@ -678,27 +684,69 @@ def show_home_page():
                 {}
             )
 
-            # Format the dataset once all types are known
-            formatted_df = clean_dataset(
+            # Keep the original dataset preview visible
+            # while reviewing missing or invalid values
+            if not st.session_state.get(
+                "data_review_complete",
+                False
+            ):
+
+                st.subheader(
+                    "Original Dataset Preview"
+                )
+
+                st.dataframe(
+                    df,
+                    use_container_width=True,
+                    hide_index=True,
+                    height=385
+                )
+
+            # Review missing or unrecognizable values
+            review_complete = show_missing_data_review(
                 df,
                 confirmed_data_types
             )
 
-            # Store the formatted dataset
-            st.session_state[
-                "formatted_dataset"
-            ] = formatted_df
+            # Format the dataset only after review is complete
+            if review_complete:
 
-            st.subheader(
-                "Formatted Dataset Preview"
-            )
+                corrected_df = apply_review_corrections(
+                    df,
+                    st.session_state.get(
+                        "data_review_corrections",
+                        {}
+                    )
+                )
 
-            st.dataframe(
-                formatted_df,
-                use_container_width=True,
-                hide_index=True,
-                height=385
-            )
+                formatted_df = clean_dataset(
+                    corrected_df,
+                    confirmed_data_types
+                )
+
+                # Store the formatted dataset
+                st.session_state[
+                    "formatted_dataset"
+                ] = formatted_df
+
+                st.subheader(
+                    "Formatted Dataset Preview"
+                )
+
+                st.dataframe(
+                    formatted_df,
+                    use_container_width=True,
+                    hide_index=True,
+                    height=385
+                )
+
+            else:
+
+                # Prevent analysis before review is complete
+                st.session_state.pop(
+                    "formatted_dataset",
+                    None
+                )
 
         # To Analysis
         empty_column, button_column = st.columns(
@@ -710,7 +758,10 @@ def show_home_page():
             if st.button(
                 "To Analysis >",
                 key="to_analysis",
-                disabled=not types_confirmed
+                disabled=not (
+                    types_confirmed
+                    and review_complete
+                )
             ):
 
                 st.session_state.page = "analysis"
