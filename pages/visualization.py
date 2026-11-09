@@ -84,13 +84,13 @@ def show_visualization_page():
         .st-key-export_button button {
             height: 45px !important;
 
-            background-color: #D9D9D9 !important;
+            background-color: #FFFFFF !important;
             color: #333333 !important;
 
             font-size: 22px !important;
             font-weight: 600 !important;
 
-            border: 2px solid #C5C5C5 !important;
+            border: 2px solid #D9D9D9 !important;
             border-radius: 8px !important;
 
             box-shadow: none !important;
@@ -453,7 +453,8 @@ def show_visualization_page():
 
     # Chart element options
     element_options = [
-        "Select an element"
+        "Select an element",
+        "All Elements"
     ] + [
         str(element)
         for element in chart_elements
@@ -553,19 +554,23 @@ def show_visualization_page():
         and selected_color != "Select a color"
     ):
 
-        current_element_color = (
-            st.session_state[
-                "visualization_color_map"
-            ].get(
-                selected_element
+        if selected_element == "All Elements":
+            current_element_color = (
+                set(st.session_state["visualization_color_map"].values())
             )
-        )
+        else:
+            current_element_color = st.session_state[
+                "visualization_color_map"
+            ].get(selected_element)
 
         selected_hex = CHART_COLORS[
             selected_color
         ]
 
-        if current_element_color != selected_hex:
+        if (
+            (selected_element == "All Elements" and current_element_color != {selected_hex})
+            or (selected_element != "All Elements" and current_element_color != selected_hex)
+        ):
 
             st.session_state[
                 "visualization_color_map"

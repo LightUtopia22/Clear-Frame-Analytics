@@ -408,22 +408,23 @@ def show_analysis_page():
             )
 
 
-            st.subheader(
-                "Formatted Dataset Preview"
-            )
 
-            st.dataframe(
-                df,
-                use_container_width=True,
-                hide_index=True,
-                height=385
-            )
 
-            st.caption(
-                f"Rows: {len(df)} | "
-                f"Columns: {len(df.columns)}"
-            )
+    st.subheader(
+        "Formatted Dataset Preview"
+    )
 
+    st.dataframe(
+        df,
+        use_container_width=True,
+        hide_index=True,
+        height=385
+    )
+
+    st.caption(
+        f"Rows: {len(df)} | "
+        f"Columns: {len(df.columns)}"
+    )
 
     st.divider()
 

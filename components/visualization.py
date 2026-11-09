@@ -957,9 +957,11 @@ def update_element_color(
     if selected_color not in CHART_COLORS:
         return color_map
 
-    color_map[str(selected_element)] = (
-        CHART_COLORS[selected_color]
-    )
+    if selected_element == "All Elements":
+        for element in color_map:
+            color_map[element] = CHART_COLORS[selected_color]
+    else:
+        color_map[str(selected_element)] = CHART_COLORS[selected_color]
 
     return color_map
 
