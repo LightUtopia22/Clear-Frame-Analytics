@@ -1,0 +1,9 @@
+Employee_ID,Name,Department,Salary,Performance_Score,Age
+E001,Alice Johnson,Sales,"$72,500",92%,38
+E002,Brian Smith,IT,81000,88.5,41
+E003,Carla Davis,Finance,"65,250.50",95%,
+E004,Daniel Lee,IT,"$76,000",,29
+E005,Emily Brown,Sales,69000,84 %,35
+E006,Frank Wilson,,,$87,44
+E007,Grace Taylor,HR,"61,500",90%,32
+E008,Henry Clark,Finance,N/A,87%,39
