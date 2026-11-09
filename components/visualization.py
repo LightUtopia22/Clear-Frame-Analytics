@@ -9,7 +9,6 @@ colors, titles, and chart recommendations.
 import matplotlib.pyplot as plt
 import pandas as pd
 
-
 CHART_COLORS = {
     "Black": "#000000",
     "Grey": "#808080",
@@ -22,7 +21,6 @@ CHART_COLORS = {
     "Brown": "#8B4513",
     "Beige": "#F5F5DC"
 }
-
 
 DEFAULT_CHART_COLORS = [
     "#0099E6",
@@ -37,7 +35,6 @@ DEFAULT_CHART_COLORS = [
     "#000000"
 ]
 
-
 CHART_TYPES = [
     "Bar Chart",
     "Line Chart",
@@ -47,24 +44,34 @@ CHART_TYPES = [
     "Box Plot"
 ]
 
+def get_explicit_visualization(df, analysis_plan):
+    """Return a validated, user-requested chart specification, if any."""
+    if not isinstance(analysis_plan, dict):
+        return None
+    spec = analysis_plan.get("visualization")
+    if not isinstance(spec, dict) or not spec.get("requested"):
+        return None
+    if spec.get("chart_type") not in CHART_TYPES:
+        return None
+    for name in ("x_column", "y_column"):
+        if spec.get(name) and spec[name] not in df.columns:
+            return None
+    return spec
 
 def get_chart_types():
     """Return available chart types."""
 
     return CHART_TYPES
 
-
 def get_color_names():
     """Return available chart colors."""
 
     return list(CHART_COLORS.keys())
 
-
 def format_column_name(column_name):
     """Format a column name for display on a chart."""
 
     return str(column_name).replace("_", " ")
-
 
 def is_identifier_column(column, confirmed_types=None):
     """Determine whether a column represents an identifier."""
@@ -104,7 +111,6 @@ def is_identifier_column(column, confirmed_types=None):
 
     return False
 
-
 def get_numeric_columns(df, confirmed_types=None):
     """Return meaningful numeric measurement columns."""
 
@@ -120,7 +126,6 @@ def get_numeric_columns(df, confirmed_types=None):
             confirmed_types
         )
     ]
-
 
 def get_datetime_columns(df, confirmed_types=None):
     """Return date and time columns."""
@@ -145,7 +150,6 @@ def get_datetime_columns(df, confirmed_types=None):
             datetime_columns.append(column)
 
     return datetime_columns
-
 
 def get_categorical_columns(df, confirmed_types=None):
     """Return reasonable categorical chart columns."""
@@ -184,7 +188,6 @@ def get_categorical_columns(df, confirmed_types=None):
                 categorical_columns.append(column)
 
     return categorical_columns
-
 
 def get_text_label_column(df, confirmed_types=None):
     """
@@ -234,7 +237,6 @@ def get_text_label_column(df, confirmed_types=None):
 
     return None
 
-
 def get_plan_operations(analysis_plan):
     """Return operations stored in the analysis plan."""
 
@@ -245,7 +247,6 @@ def get_plan_operations(analysis_plan):
         "operations",
         []
     )
-
 
 def get_analysis_focus_column(
     df,
@@ -336,7 +337,6 @@ def get_analysis_focus_column(
 
     return None
 
-
 def get_analysis_group_column(
     df,
     analysis_plan
@@ -366,7 +366,6 @@ def get_analysis_group_column(
 
     return None
 
-
 def recommend_chart_type(
     df,
     analysis_plan=None,
@@ -376,6 +375,10 @@ def recommend_chart_type(
     Recommend the initial chart type based on
     the analysis plan and resulting dataset.
     """
+
+    explicit = get_explicit_visualization(df, analysis_plan)
+    if explicit:
+        return explicit["chart_type"]
 
     operations = get_plan_operations(
         analysis_plan
@@ -426,7 +429,6 @@ def recommend_chart_type(
         return "Pie Chart"
 
     return "Bar Chart"
-
 
 def get_recommendation_reason(
     df,
@@ -531,7 +533,6 @@ def get_recommendation_reason(
         )
 
     return "Recommended based on the current analysis."
-
 
 def get_chart_configuration(
     df,
@@ -699,8 +700,19 @@ def get_chart_configuration(
                 else numeric_columns[0]
             )
 
-    return configuration
+    explicit = get_explicit_visualization(df, analysis_plan)
+    if explicit and explicit["chart_type"] == chart_type:
+        x_column = explicit.get("x_column")
+        y_column = explicit.get("y_column")
+        if chart_type == "Pie Chart":
+            configuration["category_column"] = x_column
+        else:
+            if x_column:
+                configuration["x_column"] = x_column
+            if y_column:
+                configuration["y_column"] = y_column
 
+    return configuration
 
 def get_default_titles(
     df,
@@ -823,8 +835,13 @@ def get_default_titles(
             x_title = display_y
             y_title = display_y
 
-    return chart_title, x_title, y_title
+    explicit = get_explicit_visualization(df, analysis_plan)
+    if explicit and explicit["chart_type"] == chart_type:
+        chart_title = explicit.get("title") or chart_title
+        x_title = explicit.get("x_axis_label") or x_title
+        y_title = explicit.get("y_axis_label") or y_title
 
+    return chart_title, x_title, y_title
 
 def get_chart_elements(
     df,
@@ -898,7 +915,6 @@ def get_chart_elements(
 
     return []
 
-
 def create_default_color_map(
     elements,
     chart_type=None
@@ -928,7 +944,6 @@ def create_default_color_map(
 
     return color_map
 
-
 def update_element_color(
     color_map,
     selected_element,
@@ -947,7 +962,6 @@ def update_element_color(
     )
 
     return color_map
-
 
 def generate_chart(
     df,
@@ -1067,174 +1081,110 @@ def generate_chart(
 
     return figure
 
-
-def _create_bar_chart(
-    df,
-    axis,
-    configuration,
-    color_map
-):
-    """Create a bar chart."""
-
+def _create_bar_chart(df, axis, configuration, color_map):
+    """Display missing numeric values as N/A without changing the dataset."""
     x_column = configuration["x_column"]
     y_column = configuration["y_column"]
+    if not y_column:
+        return
 
-    if x_column and y_column:
-
-        chart_data = df[
-            [x_column, y_column]
-        ].dropna()
-
-        if chart_data[x_column].duplicated().any():
-
-            chart_data = (
-                chart_data.groupby(
-                    x_column,
-                    dropna=False,
-                    sort=False
-                )[y_column]
-                .mean()
-                .reset_index()
-            )
-
+    if x_column:
+        labels = df[x_column].fillna("Missing").astype(str)
+        values = pd.to_numeric(df[y_column], errors="coerce")
+        positions = list(range(len(df)))
         colors = [
-            color_map.get(
-                str(element),
-                CHART_COLORS["Blue"]
-            )
-            for element in chart_data[x_column]
+            color_map.get(label, CHART_COLORS["Blue"])
+            for label in labels
         ]
-
-        axis.bar(
-            chart_data[x_column].astype(str),
-            chart_data[y_column],
-            color=colors
-        )
-
-        if len(chart_data) > 6:
-
-            axis.tick_params(
-                axis="x",
-                rotation=45
+        axis.bar(positions, values.fillna(0), color=colors)
+        axis.set_xticks(positions)
+        axis.set_xticklabels(labels)
+        missing_positions = [i for i, missing in enumerate(values.isna()) if missing]
+        for position in missing_positions:
+            axis.annotate(
+                "N/A", (position, 0), xytext=(0, 5),
+                textcoords="offset points", ha="center", va="bottom",
+                fontsize=9, color="#666666"
             )
+        if len(df) > 6:
+            axis.tick_params(axis="x", rotation=45)
+    else:
+        values = pd.to_numeric(df[y_column], errors="coerce")
+        positions = list(range(len(df)))
+        color = color_map.get(str(y_column), CHART_COLORS["Blue"])
+        axis.bar(positions, values.fillna(0), color=color)
+        for position, missing in enumerate(values.isna()):
+            if missing:
+                axis.annotate(
+                    "N/A", (position, 0), xytext=(0, 5),
+                    textcoords="offset points", ha="center", va="bottom",
+                    fontsize=9, color="#666666"
+                )
 
-    elif y_column:
-
-        color = color_map.get(
-            str(y_column),
-            CHART_COLORS["Blue"]
-        )
-
-        axis.bar(
-            range(len(df)),
-            df[y_column],
-            color=color
-        )
-
-
-def _create_line_chart(
-    df,
-    axis,
-    configuration,
-    color_map
-):
-    """Create a line chart."""
-
+def _create_line_chart(df, axis, configuration, color_map):
+    """Leave gaps where numeric measurements are missing."""
     x_column = configuration["x_column"]
     y_column = configuration["y_column"]
-
     if not y_column:
         return
 
-    color = color_map.get(
-        str(y_column),
-        CHART_COLORS["Blue"]
-    )
-
+    color = color_map.get(str(y_column), CHART_COLORS["Blue"])
+    values = pd.to_numeric(df[y_column], errors="coerce")
     if x_column:
-
-        chart_data = df[
-            [x_column, y_column]
-        ].dropna().copy()
-
+        valid_x = df[x_column].notna()
         axis.plot(
-            chart_data[x_column],
-            chart_data[y_column],
-            color=color,
-            marker="o"
+            df.loc[valid_x, x_column], values.loc[valid_x],
+            color=color, marker="o"
         )
-
+        missing_count = int((~valid_x).sum())
+        if missing_count:
+            axis.text(
+                0.99, 0.02, f"{missing_count} missing X value(s) not plotted",
+                transform=axis.transAxes, ha="right", va="bottom",
+                fontsize=8, color="#666666"
+            )
     else:
+        axis.plot(range(len(df)), values.to_numpy(), color=color, marker="o")
 
-        axis.plot(
-            df.index,
-            df[y_column],
-            color=color,
-            marker="o"
-        )
-
-
-def _create_scatter_plot(
-    df,
-    axis,
-    configuration,
-    color_map
-):
-    """Create a scatter plot."""
-
+def _create_scatter_plot(df, axis, configuration, color_map):
+    """Indicate records that cannot be plotted due to missing coordinates."""
     x_column = configuration["x_column"]
     y_column = configuration["y_column"]
-
     if not y_column:
         return
 
-    color = color_map.get(
-        str(y_column),
-        CHART_COLORS["Blue"]
-    )
-
+    color = color_map.get(str(y_column), CHART_COLORS["Blue"])
+    y_values = pd.to_numeric(df[y_column], errors="coerce")
     if x_column:
-
-        axis.scatter(
-            df[x_column],
-            df[y_column],
-            color=color
-        )
-
+        x_values = pd.to_numeric(df[x_column], errors="coerce")
     else:
-
-        axis.scatter(
-            df.index,
-            df[y_column],
-            color=color
+        x_values = pd.Series(range(len(df)), index=df.index)
+    valid = x_values.notna() & y_values.notna()
+    axis.scatter(x_values[valid], y_values[valid], color=color)
+    missing_count = int((~valid).sum())
+    if missing_count:
+        axis.text(
+            0.99, 0.02, f"{missing_count} record(s) missing chart coordinates",
+            transform=axis.transAxes, ha="right", va="bottom",
+            fontsize=8, color="#666666"
         )
 
-
-def _create_histogram(
-    df,
-    axis,
-    configuration,
-    color_map
-):
-    """Create a histogram."""
-
+def _create_histogram(df, axis, configuration, color_map):
+    """Report missing measurements excluded from the distribution."""
     column = configuration["x_column"]
-
     if not column:
         return
 
-    color = color_map.get(
-        str(column),
-        CHART_COLORS["Blue"]
-    )
-
-    axis.hist(
-        df[column].dropna(),
-        color=color,
-        edgecolor="#808080",
-        linewidth=0.7
-    )
-
+    color = color_map.get(str(column), CHART_COLORS["Blue"])
+    values = pd.to_numeric(df[column], errors="coerce")
+    axis.hist(values.dropna(), color=color, edgecolor="#808080", linewidth=0.7)
+    missing_count = int(values.isna().sum())
+    if missing_count:
+        axis.text(
+            0.99, 0.98, f"Missing values: {missing_count}",
+            transform=axis.transAxes, ha="right", va="top",
+            fontsize=8, color="#666666"
+        )
 
 def _create_pie_chart(
     df,
@@ -1296,87 +1246,65 @@ def _create_pie_chart(
         else:
             percentage.set_color("black")
 
-
-def _create_box_plot(
-    df,
-    axis,
-    configuration,
-    color_map
-):
-    """Create a box plot."""
-
+def _create_box_plot(df, axis, configuration, color_map):
+    """Retain categories with no measurements and mark them N/A."""
     x_column = configuration["x_column"]
     y_column = configuration["y_column"]
-
     if not y_column:
         return
 
+    values = pd.to_numeric(df[y_column], errors="coerce")
     if x_column:
-
-        categories = (
-            df[x_column]
-            .dropna()
-            .astype(str)
-            .unique()
-            .tolist()
-        )
-
+        labels = df[x_column].fillna("Missing").astype(str)
+        categories = labels.unique().tolist()
         box_data = []
         valid_categories = []
-
+        empty_categories = []
         for category in categories:
-
-            values = df.loc[
-                df[x_column].astype(str) == category,
-                y_column
-            ].dropna()
-
-            if not values.empty:
-
-                box_data.append(values)
+            group_values = values[labels == category].dropna()
+            if group_values.empty:
+                empty_categories.append(category)
+            else:
+                box_data.append(group_values.to_numpy())
                 valid_categories.append(category)
 
-        if not box_data:
-            return
-
-        box_plot = axis.boxplot(
-            box_data,
-            tick_labels=valid_categories,
-            patch_artist=True
-        )
-
-        for patch, category in zip(
-            box_plot["boxes"],
-            valid_categories
-        ):
-
-            patch.set_facecolor(
-                color_map.get(
-                    str(category),
-                    CHART_COLORS["Blue"]
-                )
+        if box_data:
+            positions = [categories.index(category) + 1 for category in valid_categories]
+            box_plot = axis.boxplot(
+                box_data, positions=positions, patch_artist=True,
+                widths=0.6
             )
-
-        if len(valid_categories) > 6:
-
-            axis.tick_params(
-                axis="x",
-                rotation=45
+            for patch, category in zip(box_plot["boxes"], valid_categories):
+                patch.set_facecolor(color_map.get(str(category), CHART_COLORS["Blue"]))
+        axis.set_xticks(range(1, len(categories) + 1))
+        axis.set_xticklabels(categories)
+        axis.set_xlim(0.5, max(len(categories), 1) + 0.5)
+        for category in empty_categories:
+            position = categories.index(category) + 1
+            axis.annotate(
+                "N/A", (position, 0), xycoords=("data", "axes fraction"),
+                xytext=(0, 5), textcoords="offset points",
+                ha="center", va="bottom", fontsize=9, color="#666666"
             )
-
+        if len(categories) > 6:
+            axis.tick_params(axis="x", rotation=45)
     else:
-
-        box_plot = axis.boxplot(
-            [df[y_column].dropna()],
-            tick_labels=[
-                format_column_name(y_column)
-            ],
-            patch_artist=True
-        )
-
-        box_plot["boxes"][0].set_facecolor(
-            color_map.get(
-                str(y_column),
-                CHART_COLORS["Blue"]
+        available = values.dropna()
+        if not available.empty:
+            box_plot = axis.boxplot(
+                [available.to_numpy()],
+                tick_labels=[format_column_name(y_column)], patch_artist=True
             )
-        )
+            box_plot["boxes"][0].set_facecolor(
+                color_map.get(str(y_column), CHART_COLORS["Blue"])
+            )
+        else:
+            axis.set_xticks([1])
+            axis.set_xticklabels([format_column_name(y_column)])
+            axis.text(0.5, 0.5, "N/A: no measurements", transform=axis.transAxes,
+                      ha="center", va="center", color="#666666")
+        missing_count = int(values.isna().sum())
+        if missing_count:
+            axis.text(0.99, 0.98, f"Missing values: {missing_count}",
+                      transform=axis.transAxes, ha="right", va="top",
+                      fontsize=8, color="#666666")

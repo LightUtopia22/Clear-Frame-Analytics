@@ -39,7 +39,7 @@ def show_visualization_page():
     help_button(
         "Visualization Help",
         """
-        Review and customize the visualization
+        Review the requested or automatically selected visualization
         generated from your analysis. Then export
         your visualization when ready.
         """
@@ -301,7 +301,7 @@ def show_visualization_page():
                 use_container_width=True
             )
 
-            plt.close(figure)
+            # Keep figure available for the Export control below.
 
         else:
 

@@ -1,4 +1,3 @@
-
 """
 Clear Frame Analytics - Analysis Page
 
@@ -19,10 +18,6 @@ from components.ai_analysis import (
 )
 
 
-# ============================================================
-# Reset visualization state
-# ============================================================
-
 def reset_visualization_state():
     """
     Reset visualization settings when a new analysis
@@ -30,7 +25,6 @@ def reset_visualization_state():
     """
 
     visualization_keys = [
-        # Original visualization session keys
         "visualization_chart_type",
         "visualization_color_map",
         "visualization_chart_title",
@@ -44,7 +38,6 @@ def reset_visualization_state():
         "x_axis_title_input",
         "y_axis_title_input",
 
-        # Additional visualization session keys
         "visualization_complete",
         "visualization_config",
         "visualization_figure",
@@ -64,10 +57,6 @@ def reset_visualization_state():
         st.session_state.pop(key, None)
 
 
-# ============================================================
-# Reset analysis state
-# ============================================================
-
 def reset_analysis_state():
     """
     Clear analysis results and generated plans.
@@ -77,40 +66,20 @@ def reset_analysis_state():
     st.session_state["analyzed_dataset"] = None
     st.session_state["analysis_plan"] = None
 
-    st.session_state.pop(
-        "debug_analysis_plan",
-        None
-    )
-
-
-# ============================================================
-# Analysis page
-# ============================================================
 
 def show_analysis_page():
 
-    # --------------------------------------------------------
-    # Logo
-    # --------------------------------------------------------
 
     show_logo()
 
-    # --------------------------------------------------------
-    # Help button
-    # --------------------------------------------------------
 
     help_button(
         "Analysis Help",
-        "Enter your analysis request in the text box. "
+        "Enter an analysis request and optionally describe a chart. "
         "Your analyzed dataset will appear below, along "
-        "with your formatted dataset. You can also expand "
-        "the Generated Analysis Plan section to view the "
-        "operations selected for your request."
+        "with your formatted dataset."
     )
 
-    # --------------------------------------------------------
-    # Analysis page styling
-    # --------------------------------------------------------
 
     st.markdown(
         """
@@ -159,13 +128,23 @@ def show_analysis_page():
         }
 
         /* Analyze button */
-        .st-key-analyze_button {
-            display: flex;
-            justify-content: flex-end;
-            width: 100%;
+        div.stElementContainer.st-key-analyze_button {
+            display: flex !important;
+            justify-content: flex-end !important;
+            width: 100% !important;
         }
 
-        .st-key-analyze_button button {
+        div.stElementContainer.st-key-analyze_button > div {
+            width: auto !important;
+            flex: 0 0 auto !important;
+            margin-left: auto !important;
+        }
+
+        div.stElementContainer.st-key-analyze_button button {
+            width: 110px !important;
+            min-width: 110px !important;
+            max-width: 110px !important;
+
             background-color: #FFFFFF !important;
             color: #333333 !important;
 
@@ -178,14 +157,16 @@ def show_analysis_page():
             border-radius: 8px !important;
 
             box-shadow: none !important;
+            white-space: nowrap !important;
         }
 
-        .st-key-analyze_button button p {
+        div.stElementContainer.st-key-analyze_button button p {
             color: #333333 !important;
             font-weight: 600 !important;
+            white-space: nowrap !important;
         }
 
-        .st-key-analyze_button button:hover {
+        div.stElementContainer.st-key-analyze_button button:hover {
             background-color: #F0F0F0 !important;
             border-color: #AAAAAA !important;
             color: #333333 !important;
@@ -238,18 +219,12 @@ def show_analysis_page():
         unsafe_allow_html=True
     )
 
-    # --------------------------------------------------------
-    # Spacing below logo
-    # --------------------------------------------------------
 
     st.markdown(
         "<div style='height: 100px;'></div>",
         unsafe_allow_html=True
     )
 
-    # --------------------------------------------------------
-    # Initialize analysis state
-    # --------------------------------------------------------
 
     if "analysis_complete" not in st.session_state:
         st.session_state["analysis_complete"] = False
@@ -260,9 +235,6 @@ def show_analysis_page():
     if "analysis_plan" not in st.session_state:
         st.session_state["analysis_plan"] = None
 
-    # --------------------------------------------------------
-    # Validate formatted dataset
-    # --------------------------------------------------------
 
     df = st.session_state.get("formatted_dataset")
 
@@ -287,42 +259,27 @@ def show_analysis_page():
 
         return
 
-    # --------------------------------------------------------
-    # Analysis request input
-    # --------------------------------------------------------
 
     analysis_request = st.text_area(
         "Enter your analysis request here",
         placeholder=(
-            "Example: Show me the sales of each person "
-            "who works in the electronics department."
+            "Example: Sum Salary by Department, rename the total "
+            "to Department Salary, and make a bar chart with "
+            "Department on the X-axis and Department Salary on the Y-axis."
         ),
         height=170,
         key="analysis_request_input"
     )
 
-    # --------------------------------------------------------
-    # Analyze button
-    # --------------------------------------------------------
 
-    analyze_space, analyze_column = st.columns(
-        [18, 1]
+    analyze_button = st.button(
+    "Analyze",
+    key="analyze_button"
     )
 
-    with analyze_column:
-
-        analyze_button = st.button(
-            "Analyze",
-            key="analyze_button"
-        )
-
-    # --------------------------------------------------------
-    # Execute analysis
-    # --------------------------------------------------------
 
     if analyze_button:
 
-        # Clear previous results before a new analysis.
         reset_analysis_state()
 
         if not analysis_request.strip():
@@ -344,27 +301,22 @@ def show_analysis_page():
                         df
                     )
 
-                # Save analyzed dataset.
                 st.session_state[
                     "analyzed_dataset"
                 ] = analyzed_df
 
-                # Save structured analysis plan.
                 st.session_state[
                     "analysis_plan"
                 ] = plan.model_dump(
                     mode="json"
                 )
 
-                # Reset old visualization settings.
                 reset_visualization_state()
 
-                # Mark analysis as completed.
                 st.session_state[
                     "analysis_complete"
                 ] = True
 
-                # Display appropriate result message.
                 if analyzed_df.empty:
 
                     st.warning(
@@ -421,34 +373,6 @@ def show_analysis_page():
                     f"Unexpected analysis error: {error}"
                 )
 
-    # --------------------------------------------------------
-    # Generated analysis plan
-    # --------------------------------------------------------
-
-    debug_plan = st.session_state.get(
-        "debug_analysis_plan"
-    )
-
-    if debug_plan is not None:
-
-        with st.expander(
-            "Generated Analysis Plan",
-            expanded=False
-        ):
-
-            st.write(
-                "These operations were generated from "
-                "your analysis request. They are executed "
-                "in the order shown."
-            )
-
-            st.json(
-                debug_plan
-            )
-
-    # --------------------------------------------------------
-    # Analysis results
-    # --------------------------------------------------------
 
     if st.session_state["analysis_complete"]:
 
@@ -458,9 +382,6 @@ def show_analysis_page():
 
         if isinstance(analyzed_df, pd.DataFrame):
 
-            # ----------------------------------------------
-            # Analyzed dataset preview
-            # ----------------------------------------------
 
             st.subheader(
                 "Analyzed Dataset Preview"
@@ -486,9 +407,6 @@ def show_analysis_page():
                 f"Columns: {len(analyzed_df.columns)}"
             )
 
-            # ----------------------------------------------
-            # Formatted dataset preview
-            # ----------------------------------------------
 
             st.subheader(
                 "Formatted Dataset Preview"
@@ -506,9 +424,6 @@ def show_analysis_page():
                 f"Columns: {len(df.columns)}"
             )
 
-    # --------------------------------------------------------
-    # Bottom navigation
-    # --------------------------------------------------------
 
     st.divider()
 
@@ -518,9 +433,6 @@ def show_analysis_page():
         )
     )
 
-    # --------------------------------------------------------
-    # Back to Home button
-    # --------------------------------------------------------
 
     with home_column:
 
@@ -531,17 +443,12 @@ def show_analysis_page():
 
             st.session_state.page = "home"
 
-            # Clear analysis results when returning Home.
             reset_analysis_state()
 
-            # Clear visualization settings.
             reset_visualization_state()
 
             st.rerun()
 
-    # --------------------------------------------------------
-    # To Visualization button
-    # --------------------------------------------------------
 
     if st.session_state["analysis_complete"]:
 

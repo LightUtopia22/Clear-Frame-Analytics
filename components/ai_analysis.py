@@ -1,5 +1,4 @@
-
-"""
+﻿"""
 Clear Frame Analytics - AI-Assisted Analysis
 
 Interprets natural-language analysis requests as structured
@@ -120,7 +119,19 @@ class AnalysisOperation(BaseModel):
     summary_label: Optional[str] = None
 
 
+class VisualizationRequest(BaseModel):
+    requested: bool = False
+    chart_type: Optional[str] = None
+    x_column: Optional[str] = None
+    y_column: Optional[str] = None
+    title: Optional[str] = None
+    x_axis_label: Optional[str] = None
+    y_axis_label: Optional[str] = None
+
+
 class AnalysisPlan(BaseModel):
+    visualization: Optional[VisualizationRequest] = None
+
     operations: List[AnalysisOperation] = Field(
         description="Operations in execution order."
     )
@@ -210,10 +221,6 @@ def is_no_change_request(request):
     }
 
 
-# ============================================================
-# Unsupported operation detection
-# ============================================================
-
 def raise_unsupported_operations(unsupported_operations):
     """
     Report unsupported operations and reject the entire
@@ -279,7 +286,6 @@ def detect_explicit_unsupported_operations(
         reverse=True
     )
 
-    # Protect existing column names from keyword detection.
     for column_name in column_names:
 
         pattern = (
@@ -315,7 +321,6 @@ def detect_explicit_unsupported_operations(
         ):
             unsupported.append(operation_name)
 
-    # Generic JOIN.
     if (
         re.search(
             r"\bjoin\b",
@@ -329,7 +334,6 @@ def detect_explicit_unsupported_operations(
     ):
         unsupported.append("JOIN")
 
-    # UNION ALL takes priority over UNION.
     if re.search(
         r"\bunion\s+all\b",
         request,
@@ -346,10 +350,6 @@ def detect_explicit_unsupported_operations(
 
     return unsupported
 
-
-# ============================================================
-# AI interpretation
-# ============================================================
 
 def interpret_analysis_request(analysis_request, df):
     if not analysis_request or not analysis_request.strip():
@@ -622,8 +622,27 @@ INTERPRETATION RULES:
 
 17. calculated_column is row-wise arithmetic.
 
-18. Do not invent visualization operations.
-    Visualization is handled separately.
+18. Do not put visualization instructions in operations.
+    Instead, populate the separate visualization field.
+
+VISUALIZATION RULES:
+- If the user explicitly requests a chart, set visualization.requested=true.
+- chart_type must be one of: Bar Chart, Line Chart, Scatter Plot,
+  Histogram, Pie Chart, Box Plot.
+- x_column and y_column refer to the FINAL analyzed dataset columns,
+  AFTER all grouping, renaming and selection operations.
+- For a bar chart use x_column for category labels and y_column
+  for numeric heights. For pie charts x_column is the category.
+- Preserve explicitly requested titles and axis labels.
+- If the user does not ask for a chart, set visualization to null.
+  The visualization page will recommend a chart automatically.
+- If a user asks to group Salary by Department and name the sum
+  "Department's Salary", use group_aggregate then rename_column
+  from "Sum of Salary" to "Department's Salary".
+- If the user requests a chart only, use show_all and set visualization.
+- If the user asks for an unsupported chart type, include it in
+  unsupported_operations; do not substitute another type.
+- Do not invent column names or data values.
 
 19. Never generate arbitrary executable code.
 
@@ -667,18 +686,11 @@ User analysis request:
                 "The analysis request could not be interpreted."
             )
 
-        # Keep the plan available even when validation fails.
-        st.session_state["debug_analysis_plan"] = (
-            plan.model_dump(mode="json")
-        )
-
-        # Reject unsupported operations.
         if plan.unsupported_operations:
             raise_unsupported_operations(
                 plan.unsupported_operations
             )
 
-        # Additional Python safeguard.
         explicit_unsupported = (
             detect_explicit_unsupported_operations(
                 analysis_request,
@@ -691,7 +703,6 @@ User analysis request:
                 explicit_unsupported
             )
 
-        # Preserve missing-column validation.
         if plan.missing_columns:
             raise_missing_columns(
                 plan.missing_columns,
@@ -714,10 +725,6 @@ User analysis request:
             "Please check your request and try again."
         ) from error
 
-
-# ============================================================
-# Validation
-# ============================================================
 
 def raise_missing_columns(missing_columns, df):
     """Report all missing columns in one user-facing error."""
@@ -815,10 +822,6 @@ def calculate_statistic(series, aggregation):
     return series.agg(aggregation.value)
 
 
-# ============================================================
-# Basic operations
-# ============================================================
-
 def execute_show_all(df, operation):
     return df.copy().reset_index(drop=True)
 
@@ -864,8 +867,6 @@ def execute_filter(df, operation):
 
         value = operation.value
 
-        # Case-insensitive text comparison.
-        # Also ignores leading and trailing spaces.
         text_comparison = (
             isinstance(value, str)
             and (
@@ -1011,10 +1012,6 @@ def execute_rename_column(df, operation):
         columns={operation.column: operation.new_name}
     )
 
-
-# ============================================================
-# Aggregation operations
-# ============================================================
 
 def execute_aggregate(df, operation):
     validate_aggregation(operation, df)
@@ -1169,10 +1166,6 @@ def execute_group_summary_rows(df, operation):
     )
 
 
-# ============================================================
-# Cleaning operations
-# ============================================================
-
 def execute_remove_duplicates(df, operation):
     if operation.columns:
         validate_columns(operation.columns, df)
@@ -1234,10 +1227,6 @@ def execute_replace_value(df, operation):
 
     return result
 
-
-# ============================================================
-# Calculated columns
-# ============================================================
 
 def execute_calculated_column(df, operation):
     if not operation.new_column:
@@ -1327,10 +1316,6 @@ def execute_calculated_column(df, operation):
     return result
 
 
-# ============================================================
-# Row limits and statistics
-# ============================================================
-
 def execute_limit_rows(df, operation):
     if operation.row_count is None:
         raise AnalysisError(
@@ -1371,10 +1356,6 @@ def execute_summary_statistics(df, operation):
     )
 
 
-# ============================================================
-# Operation registry
-# ============================================================
-
 OPERATION_EXECUTORS = {
     OperationType.show_all: execute_show_all,
     OperationType.sort: execute_sort,
@@ -1394,10 +1375,6 @@ OPERATION_EXECUTORS = {
     OperationType.summary_statistics: execute_summary_statistics
 }
 
-
-# ============================================================
-# Execute analysis plan
-# ============================================================
 
 def execute_analysis_plan(df, plan):
     if plan is not None and plan.unsupported_operations:
@@ -1493,9 +1470,51 @@ def execute_analysis_plan(df, plan):
     return result.reset_index(drop=True)
 
 
-# ============================================================
-# Main analysis function
-# ============================================================
+def validate_visualization_request(plan, result):
+    """Validate requested chart against FINAL analyzed columns."""
+    specification = plan.visualization
+    if specification is None or not specification.requested:
+        return
+
+    supported = {
+        "Bar Chart", "Line Chart", "Scatter Plot",
+        "Histogram", "Pie Chart", "Box Plot"
+    }
+    if specification.chart_type not in supported:
+        raise AnalysisError(
+            "The requested visualization type is not supported. "
+            "Choose bar, line, scatter, histogram, pie, or box."
+        )
+
+    for field in ("x_column", "y_column"):
+        column = getattr(specification, field)
+        if column and column not in result.columns:
+            raise AnalysisError(
+                f"The requested chart references '{column}', "
+                "which is not in the analyzed dataset. "
+                f"Available columns: {', '.join(map(str, result.columns))}"
+            )
+
+    if specification.chart_type in ("Bar Chart", "Line Chart", "Scatter Plot"):
+        if not specification.x_column and specification.chart_type in ("Bar Chart", "Scatter Plot"):
+            raise AnalysisError("The requested chart needs an X-axis column.")
+        if not specification.y_column:
+            raise AnalysisError("The requested chart needs a Y-axis column.")
+        if not pd.api.types.is_numeric_dtype(result[specification.y_column]):
+            raise AnalysisError("The requested Y-axis must be numeric.")
+
+    if specification.chart_type == "Scatter Plot":
+        if not specification.x_column or not pd.api.types.is_numeric_dtype(result[specification.x_column]):
+            raise AnalysisError("A scatter plot needs a numeric X-axis.")
+
+    if specification.chart_type in ("Histogram", "Box Plot"):
+        numeric = specification.x_column if specification.chart_type == "Histogram" else specification.y_column
+        if not numeric or not pd.api.types.is_numeric_dtype(result[numeric]):
+            raise AnalysisError("The requested distribution chart needs a numeric column.")
+
+    if specification.chart_type == "Pie Chart" and not specification.x_column:
+        raise AnalysisError("The requested pie chart needs a category column.")
+
 
 def analyze_dataset(analysis_request, df):
     if not isinstance(df, pd.DataFrame):
@@ -1508,11 +1527,6 @@ def analyze_dataset(analysis_request, df):
             "Please enter an analysis request."
         )
 
-    # Clear the previous plan before a new analysis.
-    st.session_state.pop(
-        "debug_analysis_plan", None
-    )
-
     if is_no_change_request(analysis_request):
         plan = AnalysisPlan(
             operations=[
@@ -1524,17 +1538,11 @@ def analyze_dataset(analysis_request, df):
             unsupported_operations=[]
         )
 
-        st.session_state["debug_analysis_plan"] = (
-            plan.model_dump(mode="json")
-        )
-
         return (
             df.copy(deep=True).reset_index(drop=True),
             plan
         )
 
-    # Reject explicit unsupported JOIN/UNION requests
-    # before sending them to the OpenAI API.
     explicit_unsupported = (
         detect_explicit_unsupported_operations(
             analysis_request,
@@ -1551,12 +1559,6 @@ def analyze_dataset(analysis_request, df):
         analysis_request, df
     )
 
-    # Store the plan before executing it.
-    # This allows debugging if execution fails.
-    st.session_state["debug_analysis_plan"] = (
-        plan.model_dump(mode="json")
-    )
-
     if plan.missing_columns:
         raise_missing_columns(plan.missing_columns, df)
 
@@ -1568,5 +1570,7 @@ def analyze_dataset(analysis_request, df):
     result = execute_analysis_plan(
         df, plan
     )
+
+    validate_visualization_request(plan, result)
 
     return result, plan
