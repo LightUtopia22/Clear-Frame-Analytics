@@ -34,15 +34,15 @@ def show_home_page():
 
     help_button(
         "Home Page Help",
-        "Upload a CSV or Excel dataset using the upload button. "
-        "If Data Type Confirmation appears, confirm the data type. "
-        "CFA automatically corrects recognizable values, then asks "
-        "about missing or unrecognizable data. "
-        "Your dataset will then be formatted to standardize date, "
-        "numeric, and missing values. "
-        "Your dataset will then be ready to analyze.\n\n"
+        "1. Upload a CSV or Excel dataset using the upload button. \n\n"
+        "2. If Data Type Confirmation appears, confirm or change the assumed data type. \n\n"
+        "3. If there is missing or invalid data and you know that information, select 'Yes' and fill out the text box in the 'Missing and Invalid Data Review' section."
+        "If you don't know the information, then select 'No' for each option, then hit 'Apply Answers and Clean Dataset' at the bottom to finish"
+        "cleaning your dataset. \n\n"
+        "4. Your dataset is now ready to be analyzed. Hit the 'To Analysis >' button at the bottom of the page to continue. \n\n"
         "Your formatted dataset is still your original dataset; "
-        "it has not been analyzed."
+        "it has not been analyzed. \n\n"
+        "Clear Frame Analytics standardizes your date and numeric values, and formats other values to match what is inside your dataset in order to make the analysis process easier."
     )
 
     # Page Styling

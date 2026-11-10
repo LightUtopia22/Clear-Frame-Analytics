@@ -39,9 +39,19 @@ def show_visualization_page():
     help_button(
         "Visualization Help",
         """
-        Review the requested or automatically selected visualization
-        generated from your analysis. Then export
-        your visualization when ready.
+        1. Review the requested or automatically selected visualization
+        generated from your analysis request. You may export after this step if you would like. \n\n
+        2. Customize your chart's titles or element colors if you want. To change a color you must first select an element,
+         or all elements, then choose a color from the dropdown menu. \n\n
+        3. Once you're done reviewing and/or customizing your chart, select the 'Export' button in the middle of the page.
+         Select whether you want your chart as a PDF or a PNG file from the dropdown menu. The option defaults to a PDF. \n\n
+        4. You can optionally type in the name of your file, below the export format option, to change the name of your export file. \n\n
+        5. Select the 'Download' button once you have selected your file format and optionally changed the name of the file. \n\n
+        You can go back to the analysis page by selecting the '< Analysis' button at the bottom of your page. 
+        You can also select the logo to go back to the Home page. However, if you select the logo, your uploaded dataset will not be saved or 
+        waiting in the Home page. \n\n
+        To go back to the Home page with your dataset still there, please hit the '< Analysis' button on the Visualization page to go to the Analysis page, 
+        then select the '< Home' button on the Analysis page to go to the Home page. Your dataset will be there waiting.
         """
     )
 

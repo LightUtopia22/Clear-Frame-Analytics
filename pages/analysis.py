@@ -75,9 +75,14 @@ def show_analysis_page():
 
     help_button(
         "Analysis Help",
-        "Enter an analysis request and optionally describe a chart. "
-        "Your analyzed dataset will appear below, along "
-        "with your formatted dataset."
+        "1. Enter an analysis request and optionally describe a chart for visualization."
+        " Then, hit the 'Analyze' button to analyze your datset. \n\n"
+        "2. Your analyzed dataset will appear below, along "
+        "with your formatted dataset. \n\n" 
+        "3. Please review your analyzed dataset to make sure it is correct. "
+        "If it is not, please resubmit a new analysis request and another analyzed dataset preview will appear. \n\n"
+        "4. Once you have your correct analyzed dataset, hit the 'To Visualization >' button at the bottom right of the page. \n\n"
+        "If you would like to go back to the Home page, please select the '< Home' button on the bottom left of the page."
     )
 
 
