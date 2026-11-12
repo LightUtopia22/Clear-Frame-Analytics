@@ -1,3 +1,6 @@
+''''
+pages/home.py
+'''
 
 import streamlit as st
 
@@ -654,47 +657,12 @@ def show_home_page():
             show_interface=False
         )
 
-        # Initialize review status before checking conditions
         review_complete = False
+        original_preview = st.empty()
 
-        # Data types still need confirmation
         if not types_confirmed:
-
-            st.subheader(
-                "Original Dataset Preview"
-            )
-
-            st.dataframe(
-                df,
-                use_container_width=True,
-                hide_index=True,
-                height=385
-            )
-
-            # Show confirmation interface
-            types_confirmed = show_data_type_confirmation(
-                detection_results
-            )
-
-        # All data types are confirmed
-        if types_confirmed:
-
-            confirmed_data_types = st.session_state.get(
-                "confirmed_data_types",
-                {}
-            )
-
-            # Keep the original dataset preview visible
-            # while reviewing missing or invalid values
-            if not st.session_state.get(
-                "data_review_complete",
-                False
-            ):
-
-                st.subheader(
-                    "Original Dataset Preview"
-                )
-
+            with original_preview.container():
+                st.subheader("Original Dataset Preview")
                 st.dataframe(
                     df,
                     use_container_width=True,
@@ -702,20 +670,27 @@ def show_home_page():
                     height=385
                 )
 
-            # Review missing or unrecognizable values
+            types_confirmed = show_data_type_confirmation(
+                detection_results
+            )
+
+        if types_confirmed:
+            confirmed_data_types = st.session_state.get(
+                "confirmed_data_types", {}
+            )
+
             review_complete = show_missing_data_review(
                 df,
                 confirmed_data_types
             )
 
-            # Format the dataset only after review is complete
             if review_complete:
+                original_preview.empty()
 
                 corrected_df = apply_review_corrections(
                     df,
                     st.session_state.get(
-                        "data_review_corrections",
-                        {}
+                        "data_review_corrections", {}
                     )
                 )
 
@@ -724,29 +699,25 @@ def show_home_page():
                     confirmed_data_types
                 )
 
-                # Store the formatted dataset
-                st.session_state[
-                    "formatted_dataset"
-                ] = formatted_df
+                st.session_state["formatted_dataset"] = formatted_df
 
-                st.subheader(
-                    "Formatted Dataset Preview"
-                )
-
+                st.subheader("Formatted Dataset Preview")
                 st.dataframe(
                     formatted_df,
                     use_container_width=True,
                     hide_index=True,
                     height=385
                 )
-
             else:
-
-                # Prevent analysis before review is complete
-                st.session_state.pop(
-                    "formatted_dataset",
-                    None
-                )
+                st.session_state.pop("formatted_dataset", None)
+                with original_preview.container():
+                    st.subheader("Original Dataset Preview")
+                    st.dataframe(
+                        df,
+                        use_container_width=True,
+                        hide_index=True,
+                        height=385
+                    )
 
         # To Analysis
         empty_column, button_column = st.columns(

@@ -31,10 +31,8 @@ def show_visualization_page():
 
     show_logo()
 
-    # Export Component Code
     if "show_export_options" not in st.session_state:
         st.session_state["show_export_options"] = False
-    # End of Export Component Code
 
     help_button(
         "Visualization Help",
@@ -47,15 +45,14 @@ def show_visualization_page():
          Select whether you want your chart as a PDF or a PNG file from the dropdown menu. The option defaults to a PDF. \n\n
         4. You can optionally type in the name of your file, below the export format option, to change the name of your export file. \n\n
         5. Select the 'Download' button once you have selected your file format and optionally changed the name of the file. \n\n
-        You can go back to the analysis page by selecting the '< Analysis' button at the bottom of your page. 
-        You can also select the logo to go back to the Home page. However, if you select the logo, your uploaded dataset will not be saved or 
+        You can go back to the analysis page by selecting the '< Analysis' button at the bottom of your page.
+        You can also select the logo to go back to the Home page. However, if you select the logo, your uploaded dataset will not be saved or
         waiting in the Home page. \n\n
-        To go back to the Home page with your dataset still there, please hit the '< Analysis' button on the Visualization page to go to the Analysis page, 
+        To go back to the Home page with your dataset still there, please hit the '< Analysis' button on the Visualization page to go to the Analysis page,
         then select the '< Home' button on the Analysis page to go to the Home page. Your dataset will be there waiting.
         """
     )
 
-    # Visualization page styling
     st.markdown(
         """
         <style>
@@ -111,13 +108,11 @@ def show_visualization_page():
         unsafe_allow_html=True
     )
 
-    # Space below logo
     st.markdown(
         "<div style='height: 100px;'></div>",
         unsafe_allow_html=True
     )
 
-    # Make sure an analyzed dataset exists
     if (
         "analyzed_dataset" not in st.session_state
         or st.session_state["analyzed_dataset"] is None
@@ -137,32 +132,26 @@ def show_visualization_page():
 
         st.stop()
 
-    # Use analyzed dataset
     df = st.session_state["analyzed_dataset"]
 
-    # Get analysis plan
     analysis_plan = st.session_state.get(
         "analysis_plan"
     )
 
-    # Get confirmed semantic data types
     confirmed_types = st.session_state.get(
         "confirmed_data_types",
         {}
     )
 
-    # Get available options
     chart_types = get_chart_types()
     color_names = get_color_names()
 
-    # Get recommended chart
     recommended_chart = recommend_chart_type(
         df,
         analysis_plan,
         confirmed_types
     )
 
-    # Store selected chart type
     if "visualization_chart_type" not in st.session_state:
 
         st.session_state[
@@ -173,7 +162,6 @@ def show_visualization_page():
         "visualization_chart_type"
     ]
 
-    # Get default titles
     default_chart_title, default_x_title, default_y_title = (
         get_default_titles(
             df,
@@ -183,7 +171,6 @@ def show_visualization_page():
         )
     )
 
-    # Store titles
     if "visualization_chart_title" not in st.session_state:
 
         st.session_state[
@@ -202,7 +189,6 @@ def show_visualization_page():
             "visualization_y_title"
         ] = default_y_title
 
-    # Initialize title inputs
     if "chart_title_input" not in st.session_state:
 
         st.session_state[
@@ -227,7 +213,6 @@ def show_visualization_page():
             "visualization_y_title"
         ]
 
-    # Get chart elements
     chart_elements = get_chart_elements(
         df,
         current_chart_type,
@@ -235,7 +220,6 @@ def show_visualization_page():
         analysis_plan
     )
 
-    # Create initial colors
     if "visualization_color_map" not in st.session_state:
 
         st.session_state[
@@ -245,7 +229,6 @@ def show_visualization_page():
             current_chart_type
         )
 
-    # Add missing chart colors
     for element in chart_elements:
 
         element_name = str(element)
@@ -270,14 +253,12 @@ def show_visualization_page():
                 element_name
             ]
 
-    # Store previous chart element
     if "previous_chart_element" not in st.session_state:
 
         st.session_state[
             "previous_chart_element"
         ] = None
 
-    # Generate chart
     figure = generate_chart(
         df,
         current_chart_type,
@@ -297,7 +278,6 @@ def show_visualization_page():
         analysis_plan
     )
 
-    # Display centered chart
     chart_left, chart_center, chart_right = st.columns(
         [1, 5, 1.4]
     )
@@ -311,8 +291,6 @@ def show_visualization_page():
                 use_container_width=True
             )
 
-            # Keep figure available for the Export control below.
-
         else:
 
             st.info(
@@ -320,20 +298,17 @@ def show_visualization_page():
                 "from the current analyzed dataset."
             )
 
-    # Space before controls
     st.markdown(
         "<div style='height: 20px;'></div>",
         unsafe_allow_html=True
     )
 
-    # Main controls
     chart_column, element_column, color_column = (
         st.columns(
             [1.2, 1.2, 1.1]
         )
     )
 
-    # Create display names for chart dropdown
     chart_display_options = []
 
     for chart_type in chart_types:
@@ -350,7 +325,6 @@ def show_visualization_page():
                 chart_type
             )
 
-    # Current dropdown value
     if current_chart_type == recommended_chart:
 
         current_display_value = (
@@ -361,7 +335,6 @@ def show_visualization_page():
 
         current_display_value = current_chart_type
 
-    # Chart type
     with chart_column:
 
         selected_chart_display = st.selectbox(
@@ -373,7 +346,6 @@ def show_visualization_page():
             key="chart_type_selector"
         )
 
-    # Remove recommended label
     selected_chart_type = (
         selected_chart_display.replace(
             " (Recommended)",
@@ -381,7 +353,6 @@ def show_visualization_page():
         )
     )
 
-    # Change chart type
     if selected_chart_type != current_chart_type:
 
         st.session_state[
@@ -453,7 +424,6 @@ def show_visualization_page():
 
         st.rerun()
 
-    # Refresh chart elements
     chart_elements = get_chart_elements(
         df,
         selected_chart_type,
@@ -461,7 +431,6 @@ def show_visualization_page():
         analysis_plan
     )
 
-    # Chart element options
     element_options = [
         "Select an element",
         "All Elements"
@@ -470,7 +439,6 @@ def show_visualization_page():
         for element in chart_elements
     ]
 
-    # Chart element
     with element_column:
 
         selected_element = st.selectbox(
@@ -479,7 +447,6 @@ def show_visualization_page():
             key="chart_element_selector"
         )
 
-    # Reset color when element changes
     if (
         selected_element
         != st.session_state[
@@ -497,12 +464,10 @@ def show_visualization_page():
                 "chart_color_selector"
             ] = "Select a color"
 
-    # Color options
     color_options = [
         "Select a color"
     ] + color_names
 
-    # Color
     with color_column:
 
         selected_color = st.selectbox(
@@ -511,7 +476,6 @@ def show_visualization_page():
             key="chart_color_selector"
         )
 
-    # Title controls
     if selected_chart_type == "Pie Chart":
 
         title_column = st.columns(
@@ -534,7 +498,6 @@ def show_visualization_page():
             [1.4, 1.4, 1.4]
         )
 
-        # Chart title
         with title_column:
 
             chart_title = st.text_input(
@@ -542,7 +505,6 @@ def show_visualization_page():
                 key="chart_title_input"
             )
 
-        # X-axis title
         with x_column:
 
             x_axis_title = st.text_input(
@@ -550,7 +512,6 @@ def show_visualization_page():
                 key="x_axis_title_input"
             )
 
-        # Y-axis title
         with y_column:
 
             y_axis_title = st.text_input(
@@ -558,7 +519,6 @@ def show_visualization_page():
                 key="y_axis_title_input"
             )
 
-    # Apply selected color
     if (
         selected_element != "Select an element"
         and selected_color != "Select a color"
@@ -594,7 +554,6 @@ def show_visualization_page():
 
             st.rerun()
 
-    # Update chart title
     if (
         chart_title
         != st.session_state[
@@ -608,7 +567,6 @@ def show_visualization_page():
 
         st.rerun()
 
-    # Update axis titles
     if selected_chart_type != "Pie Chart":
 
         if (
@@ -637,14 +595,11 @@ def show_visualization_page():
 
             st.rerun()
 
-    # Space before Export
     st.markdown(
         "<div style='height: 25px;'></div>",
         unsafe_allow_html=True
     )
 
-    
-    # Center Export button
     _, export_center, _ = st.columns(
         [4, 1.5, 4]
     )
@@ -663,36 +618,52 @@ def show_visualization_page():
                 )
             )
 
+    
     # Export options
     if st.session_state.get("show_export_options", False):
 
         st.subheader("Export Visualization")
 
-        # Select file format
+        # Select export format
         export_format = st.selectbox(
             "Select Export Format",
             ["PDF", "PNG"],
             key="export_format"
         )
 
-        # User enters filename BEFORE downloading
+        # Store the filename independently of the widget
+        if "saved_export_filename" not in st.session_state:
+            st.session_state["saved_export_filename"] = (
+                "CFA_Visualization"
+            )
+
+        # Restore the filename when the widget is recreated
+        if "custom_export_filename" not in st.session_state:
+            st.session_state["custom_export_filename"] = (
+                st.session_state["saved_export_filename"]
+            )
+
+        def save_export_filename():
+            st.session_state["saved_export_filename"] = (
+                st.session_state["custom_export_filename"]
+            )
+
+        # Filename input
         custom_filename = st.text_input(
             "Enter File Name",
-            value="CFA_Visualization",
             placeholder="Enter a filename",
-            key="custom_export_filename"
+            key="custom_export_filename",
+            on_change=save_export_filename
         )
 
-        # Remove unsupported filename characters
-        import re
-
+        # Remove characters invalid in Windows filenames
         safe_filename = re.sub(
             r'[<>:"/\\|?*\x00-\x1f]',
             "_",
             custom_filename
         ).strip().rstrip(".")
 
-        # Remove an extension if the user typed one
+        # Remove any existing PNG/PDF extension
         if safe_filename.lower().endswith((".pdf", ".png")):
             safe_filename = safe_filename.rsplit(".", 1)[0]
 
@@ -702,35 +673,51 @@ def show_visualization_page():
                 "Please enter a filename before downloading."
             )
 
+        elif figure is None:
+
+            st.warning(
+                "There is no chart available to export."
+            )
+
         else:
 
-            # Use the filename entered by the user
             file_extension = export_format.lower()
 
             final_filename = (
                 f"{safe_filename}.{file_extension}"
             )
 
-            if export_format == "PDF":
-                mime_type = "application/pdf"
-            else:
-                mime_type = "image/png"
+            mime_type = (
+                "application/pdf"
+                if export_format == "PDF"
+                else "image/png"
+            )
 
             try:
 
                 exported_file = export_chart(
                     figure,
-                    export_format
+                    file_extension
                 )
 
-                # Download with the CUSTOM filename
+                # Display the exact filename being requested
+                st.caption(
+                    f"Download filename: {final_filename}"
+                )
+
+                # Recreate the download button whenever
+                # the filename or format changes
                 st.download_button(
                     label=f"Download {export_format}",
                     data=exported_file,
                     file_name=final_filename,
                     mime=mime_type,
-                    key="download_visualization",
-                    use_container_width=False
+                    key=(
+                        "download_visualization_"
+                        f"{final_filename}"
+                    ),
+                    use_container_width=False,
+                    on_click="ignore"
                 )
 
             except ExportError as error:
@@ -738,16 +725,11 @@ def show_visualization_page():
                 st.error(str(error))
 
 
-            # Export functionality will be added later
-            pass
-
-    # Space before back button
     st.markdown(
         "<div style='height: 20px;'></div>",
         unsafe_allow_html=True
     )
 
-    # Back to Analysis
     if st.button(
         "< Analysis",
         key="to_analysis"

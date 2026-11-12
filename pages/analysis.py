@@ -67,6 +67,12 @@ def reset_analysis_state():
     st.session_state["analysis_plan"] = None
 
 
+def save_analysis_request():
+    st.session_state["saved_analysis_request"] = st.session_state.get(
+        "analysis_request_input", ""
+    )
+
+
 def show_analysis_page():
 
 
@@ -255,15 +261,16 @@ def show_analysis_page():
             key="to_home"
         ):
 
-            reset_analysis_state()
-            reset_visualization_state()
-
             st.session_state.page = "home"
 
             st.rerun()
 
         return
 
+
+    st.session_state["analysis_request_input"] = st.session_state.get(
+        "saved_analysis_request", ""
+    )
 
     analysis_request = st.text_area(
         "Enter your analysis request here",
@@ -273,7 +280,8 @@ def show_analysis_page():
             "Department on the X-axis and Department Salary on the Y-axis."
         ),
         height=170,
-        key="analysis_request_input"
+        key="analysis_request_input",
+        on_change=save_analysis_request
     )
 
 
@@ -284,6 +292,8 @@ def show_analysis_page():
 
 
     if analyze_button:
+
+        st.session_state["saved_analysis_request"] = analysis_request
 
         reset_analysis_state()
 
@@ -448,10 +458,6 @@ def show_analysis_page():
         ):
 
             st.session_state.page = "home"
-
-            reset_analysis_state()
-
-            reset_visualization_state()
 
             st.rerun()
 
