@@ -1,6 +1,5 @@
 
 """Offline regression tests for CFA's analysis security boundary.
-Copy to tests/test_ai_analysis_security.py and run pytest.
 """
 import importlib.util
 from pathlib import Path
