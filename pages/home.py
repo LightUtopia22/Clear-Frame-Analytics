@@ -40,7 +40,7 @@ def show_home_page():
         "1. Upload a CSV or Excel dataset using the upload button. \n\n"
         "2. If Data Type Confirmation appears, confirm or change the assumed data type. \n\n"
         "3. If there is missing or invalid data and you know that information, select 'Yes' and fill out the text box in the 'Missing and Invalid Data Review' section."
-        "If you don't know the information, then select 'No' for each option, then hit 'Apply Answers and Clean Dataset' at the bottom to finish"
+        " If you don't know the information, then select 'No' for each option, then hit 'Apply Answers and Clean Dataset' at the bottom to finish"
         "cleaning your dataset. \n\n"
         "4. Your dataset is now ready to be analyzed. Hit the 'To Analysis >' button at the bottom of the page to continue. \n\n"
         "Your formatted dataset is still your original dataset; "
